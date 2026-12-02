@@ -14,11 +14,12 @@ const TIER_NAMES_SA = TIER_NAMES.slice(), TIER_SHORT_SA = TIER_SHORT.slice();
 const TIER_NAMES_EN = ['English Super League', 'Second League of England'], TIER_SHORT_EN = ['Super League', 'Second League'];
 let CUR_CC = 'ZA', HOME_NAT = 'ZA', HOME_REGION = 'AFR';
 const TIER_NAMES_ES = ['Spanish Premier League', 'Spanish Championship'], TIER_SHORT_ES = ['Spanish Premier', 'Spanish Championship'];
-function tierNamesFor(cc) { return cc === 'GB' ? TIER_NAMES_EN : cc === 'ES' ? TIER_NAMES_ES : TIER_NAMES_SA; }
-function tierShortFor(cc) { return cc === 'GB' ? TIER_SHORT_EN : cc === 'ES' ? TIER_SHORT_ES : TIER_SHORT_SA; }
+const TIER_NAMES_X = { EG: ['League of Egypt'], MA: ['Morocco Elite'], DZ: ['Algerian Top Division'] }, TIER_SHORT_X = { EG: ['Egypt League'], MA: ['Morocco Elite'], DZ: ['Algeria Top'] };
+function tierNamesFor(cc) { return TIER_NAMES_X[cc] || (cc === 'GB' ? TIER_NAMES_EN : cc === 'ES' ? TIER_NAMES_ES : TIER_NAMES_SA); }
+function tierShortFor(cc) { return TIER_SHORT_X[cc] || (cc === 'GB' ? TIER_SHORT_EN : cc === 'ES' ? TIER_SHORT_ES : TIER_SHORT_SA); }
 function tierShortOf(t) { return t && t.ov ? tierShortFor(t.cc)[t.tier] : TIER_SHORT[t && t.tier]; }
 function tierNameOf(t) { return t && t.ov ? tierNamesFor(t.cc)[t.tier] : TIER_NAMES[t && t.tier]; }
-function homeDemo() { return CUR_CC === 'GB' ? 'English' : CUR_CC === 'ES' ? 'Spanish' : 'South African'; }
+function homeDemo() { return ({ GB: 'English', ES: 'Spanish', EG: 'Egyptian', MA: 'Moroccan', DZ: 'Algerian' })[CUR_CC] || 'South African'; }
 const AUTO_PROMOTED = 2;   /* teams promoted automatically (top positions) */ const PLAYOFF_SPOTS = 4;  /* teams entering the promotion playoff, straight after the automatic spots */ const RELEGATED = 3;      /* teams relegated (bottom positions) */
 
 /* base = sporting strength 1-10 · fin = transfer kitty in millions · youth = academy level 1-5 */
@@ -1225,7 +1226,7 @@ function valueOf(p) {
   return Math.max(0.05, Math.round(v * af * (p.vm || 1) * 100) / 100);
 }
 
-/* ---------------- real players ----------------    Fixed, non-random players with a real identity: same name, club, age, rating,    potential and portrait in every new career. To add another one: push a matching    object below, and drop a dedicated photo named <portrait>.jpg into players/.    Its id is never listed in PLAYER_PORTRAITS, so it can never be handed to a    randomly generated player instead. */ const REAL_PLAYERS = [   { key: 'real-mlindoh', name: 'Mlindoh', club: 'Bright PMB', age: 16, rating: 69, potLo: 90, potHi: 95,     pos: 'ST', alt: ['RW', 'LW'], nat: 'ZA', portrait: 'real-mlindoh' } ]; function injectRealPlayers(G) {   const allT = G.teams.concat(G.ov ? G.ov.teams : []);   REAL_PLAYERS.forEach(rp => {     allT.forEach(t => t.squad.concat(t.youth || []).forEach(p => { if (p.realKey === rp.key && p.potHi != null && (p.potLo < rp.potLo || p.potHi < rp.potHi)) { p.potLo = rp.potLo; p.potHi = rp.potHi; p.pot = Math.max(p.pot || 0, Math.round((rp.potLo + rp.potHi) / 2)); } }));     if (allT.some(t => t.squad.concat(t.youth || []).some(p => p.realKey === rp.key))) return;     const norm = x => String(x || '').toLowerCase().replace(/\bfc\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();     const club = allT.find(t => t.s === rp.club || t.n === rp.club || norm(t.n) === norm(rp.club) || norm(t.s) === norm(rp.club));     if (!club) return;     if (club.squad.some(p => p.real && p.realKey === rp.key)) return;     const group = POS_GROUP[rp.pos];     const pool = club.squad.filter(p => POS_GROUP[p.pos] === group && !p.real);     const weakest = (pool.length ? pool : club.squad.filter(p => !p.real)).slice().sort((a, b) => a.rating - b.rating)[0];     if (weakest) club.squad = club.squad.filter(p => p.id !== weakest.id);     const nameParts = rp.name.split(' ');     const first = nameParts[0], last = nameParts.slice(1).join(' ');     const p = {       id: PID++, first, last, name: rp.name,       nat: rp.nat || 'ZA', pos: rp.pos, alt: rp.alt || [], age: rp.age, rating: rp.rating,       pot: rp.potHi, potLo: rp.potLo, potHi: rp.potHi,       face: makeFace(rp.nat || 'ZA', 'black'), portrait: rp.portrait,       wage: wageFor(rp.rating, rp.age, club.tier), contract: rp.contract != null ? rp.contract : 3,       goals: 0, assists: 0, apps: 0, cs: 0, inj: 0, form: 0, yellow: 0, red: 0,       cG: 0, cA: 0, cApps: 0, earned: 0,       career: [], clubs: [{ id: club.id, from: G.season }], startRating: rp.rating, startPot: rp.potHi, lastGrowth: 0,       dob: birthDate(rp.age, G.season),       wantsOut: false, joinedSeason: G.season, fee: 0, reserve: false, releaseClause: null,       scouts: {}, contractSignedRound: null,       real: true, realKey: rp.key     };     if (club.ov) { p.vm = club.vm; p.wage = Math.round(p.wage * club.vm * 100000) / 100000; }     p.value = valueOf(p);     club.squad.push(p);     club.wageBill = wageOf(club);     club.wageBudget = Math.round(club.wageBill * 1.4 * 100) / 100;     ensureLineup(club);   }); } function makePlayer(opts) {
+/* ---------------- real players ----------------    Fixed, non-random players with a real identity: same name, club, age, rating,    potential and portrait in every new career. To add another one: push a matching    object below, and drop a dedicated photo named <portrait>.jpg into players/.    Its id is never listed in PLAYER_PORTRAITS, so it can never be handed to a    randomly generated player instead. */ const REAL_PLAYERS = [   { key: 'real-mlindoh', name: 'Mlindoh', club: 'Bright PMB', age: 16, rating: 69, potLo: 90, potHi: 95,     pos: 'ST', alt: ['RW', 'LW'], nat: 'ZA', portrait: 'real-mlindoh' } ]; function injectRealPlayers(G) {   const allT = G.teams.concat(G.ov ? G.ov.teams : []);   REAL_PLAYERS.forEach(rp => {     allT.forEach(t => t.squad.concat(t.youth || []).forEach(p => { if (p.realKey === rp.key && p.potHi != null && (p.potLo < rp.potLo || p.potHi < rp.potHi)) { p.potLo = rp.potLo; p.potHi = rp.potHi; p.pot = Math.max(p.pot || 0, Math.round((rp.potLo + rp.potHi) / 2)); } }));     if (allT.some(t => t.squad.concat(t.youth || []).some(p => p.realKey === rp.key))) return;     const norm = x => String(x || '').toLowerCase().replace(/\bfc\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();     const club = allT.find(t => (t.ck && t.ck.split('|').indexOf(rp.club) >= 0) || t.s === rp.club || t.n === rp.club || norm(t.n) === norm(rp.club) || norm(t.s) === norm(rp.club));     if (!club) return;     if (club.squad.some(p => p.real && p.realKey === rp.key)) return;     const group = POS_GROUP[rp.pos];     const pool = club.squad.filter(p => POS_GROUP[p.pos] === group && !p.real);     const weakest = (pool.length ? pool : club.squad.filter(p => !p.real)).slice().sort((a, b) => a.rating - b.rating)[0];     if (weakest) club.squad = club.squad.filter(p => p.id !== weakest.id);     const nameParts = rp.name.split(' ');     const first = nameParts[0], last = nameParts.slice(1).join(' ');     const p = {       id: PID++, first, last, name: rp.name,       nat: rp.nat || 'ZA', pos: rp.pos, alt: rp.alt || [], age: rp.age, rating: rp.rating,       pot: rp.potHi, potLo: rp.potLo, potHi: rp.potHi,       face: makeFace(rp.nat || 'ZA', 'black'), portrait: rp.portrait,       wage: wageFor(rp.rating, rp.age, club.tier), contract: rp.contract != null ? rp.contract : 3,       goals: 0, assists: 0, apps: 0, cs: 0, inj: 0, form: 0, yellow: 0, red: 0,       cG: 0, cA: 0, cApps: 0, earned: 0,       career: [], clubs: [{ id: club.id, from: G.season }], startRating: rp.rating, startPot: rp.potHi, lastGrowth: 0,       dob: birthDate(rp.age, G.season),       wantsOut: false, joinedSeason: G.season, fee: 0, reserve: false, releaseClause: null,       scouts: {}, contractSignedRound: null,       real: true, realKey: rp.key     };     if (club.ov) { p.vm = club.vm; p.wage = Math.round(p.wage * club.vm * 100000) / 100000; }     p.value = valueOf(p);     club.squad.push(p);     club.wageBill = wageOf(club);     club.wageBudget = Math.round(club.wageBill * 1.4 * 100) / 100;     ensureLineup(club);   }); } function makePlayer(opts) {
   const o = opts || {};
   const nat = o.nat || 'ZA';
   const group = ethnicGroupFor(nat); const nm = personName(nat, group);
@@ -2127,7 +2128,7 @@ function commitMatch(G, tier, m, ctx) {
 function closeSeasonTail(G) {
   let guard = 0;
   ['caf', 'confed', 'ekc', 'ecc'].forEach(k => { guard = 0; while (G.africa[k] && !G.africa[k].done && guard++ < 8) playContRound(G, k); });
-  while (G.africa.leagues[0].round < G.africa.leagues[0].fixtures.length) africaRound(G);
+  while (afrVis(G.africa)[0].round < afrVis(G.africa)[0].fixtures.length) africaRound(G);
   try { ovFinish(G); } catch (e) { console.error('ov', e); }
   G.finished = true;
 }
@@ -2696,6 +2697,7 @@ function worldSeasonAwards(G) {
     teams.forEach(t => t.squad.forEach(p => { if ((p.ratingApps || 0) >= 8) rows.push({ p, club: t, avg: Math.round(p.ratingSum / p.ratingApps * 100) / 100, apps: p.ratingApps }); }));
     if (!rows.length) return;
     const lg = cc === CUR_CC ? null : G.ov.leagues.find(x => x.cc === cc && x.tier === 0);
+    if (cc !== CUR_CC && !lg) { console.warn('awards: no league for', cc, JSON.stringify(G.ov.ccs), G.ov.leagues.map(l => l.cc + l.tier).join()); return; }
     const tab = cc === CUR_CC ? sortTable(G, 0) : afrTable(lg), champId = tab[0] && tab[0].id, champ = champId != null ? G.teams[champId] : null;
     rows.forEach(r => { r.perf = r.avg + 0.025 * (r.p.goals || 0) + 0.015 * (r.p.assists || 0) + (POS_GROUP[r.p.pos] === 'GK' ? 0.03 * (r.p.cs || 0) : 0) + (r.club.id === champId ? 0.2 : 0); });
     rows.sort((x, y) => y.perf - x.perf);
@@ -2747,7 +2749,7 @@ function worldAwardsCompute(G, year) {
     tr.forEach(x => { const pts = x.name === EKC_NAME ? 16 : x.name === CAF_NAME ? 14 : x.name === tierNamesFor(cc)[0] ? 10 : x.name === SC_NAME ? 3 : /Cup|Copa|Mzansi8|Knockout/i.test(x.name) ? 4 : 2; sc += pts; w.push(x.name); });
     mm.push({ t, sc: sc + gauss() * 1.5, w });
   }));
-  if (!mm.length) { awCcs(G).forEach(cc => { const tab = cc === CUR_CC ? sortTable(G, 0) : afrTable(G.ov.leagues.find(x => x.cc === cc && x.tier === 0)); const r0 = tab[0], t = r0 && G.teams[r0.id]; if (t && r0.p > 0) mm.push({ t, sc: r0.pts / r0.p * 4 + gauss(), w: [`${tierNamesFor(cc)[0]} leaders at the turn of the year`] }); }); }
+  if (!mm.length) { awCcs(G).forEach(cc => { const tab = cc === CUR_CC ? sortTable(G, 0) : (G.ov.leagues.find(x => x.cc === cc && x.tier === 0) ? afrTable(G.ov.leagues.find(x => x.cc === cc && x.tier === 0)) : []); const r0 = tab[0], t = r0 && G.teams[r0.id]; if (t && r0.p > 0) mm.push({ t, sc: r0.pts / r0.p * 4 + gauss(), w: [`${tierNamesFor(cc)[0]} leaders at the turn of the year`] }); }); }
   mm.sort((x, y) => y.sc - x.sc);
   const mg = mm[0] ? (m => { const mine = m.t.id === G.myTeam; return { name: mine ? G.manager.name : clubMgr(m.t).name, club: m.t.n, mine, honours: m.w, nat: mine ? G.manager.nat : (clubMgr(m.t).nat || null) }; })(mm[0]) : null;
   const rec = { year, season: pv, list, mgr: mg };
@@ -2852,7 +2854,7 @@ function buildLoanMarket(G) {   G.loanMarket = [];   G.teams.forEach(t => {     
     });
   });
   for (let i = 0; i < 6; i++) {
-    const p = makePlayer({ nat: rnd() < 0.7 ? HOME_NAT : natFor({ scout: CUR_CC !== 'ZA' ? pick(['EUR','EUR','EUR','AFR','SAM']) : pick(['AFR','AFR','SAM','EUR','ASIA','NAM']) }, true), pos: pick(POS_LIST), strength: rint(4, 7), season: G.season, contract: 0, tier: 2 });
+    const p = makePlayer({ nat: rnd() < 0.7 ? HOME_NAT : natFor({ scout: !isAfr(CUR_CC) ? pick(['EUR','EUR','EUR','AFR','SAM']) : pick(['AFR','AFR','SAM','EUR','ASIA','NAM']) }, true), pos: pick(POS_LIST), strength: rint(4, 7), season: G.season, contract: 0, tier: 2 });
     G.freeAgents.push(p);
   }
   G.freeAgents = G.freeAgents.slice(-24); buildLoanMarket(G);
@@ -3629,7 +3631,7 @@ function clubRating(str) { return Math.round(44 + str * 3.6); }
 /* ---------------- African leagues ---------------- */
 function initAfrica(G) {
   G.africa = {
-    leagues: AFRICAN_LEAGUES.map(L => ({
+    leagues: AFRICAN_LEAGUES.filter(L => !isAfr(L.code)).map(L => ({
       code: L.code, name: L.name, nat: L.nat, rank: L.rank,
       clubs: L.clubs.map(([n, s], i) => ({ id: L.code + i, n, str: s, rating: clubRating(s) })),
       table: L.clubs.map(([n], i) => ({ id: L.code + i, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 })),
@@ -3690,6 +3692,7 @@ function simAbstract(ra, rb, homeAdv) {
 
 function africaRound(G) {
   G.africa.leagues.forEach(L => {
+    if (L.retired) return;
     if (L.round >= L.fixtures.length) return;
     L.fixtures[L.round].forEach(m => {
       const A = afrClub(G, m.h), B = afrClub(G, m.a);
@@ -3706,6 +3709,7 @@ function afrTable(L) {
 }
 function africaSeasonEnd(G) {
   G.africa.leagues.forEach(L => {
+    if (L.retired) return;
     const st = afrTable(L);
     L.lastChampion = st[0].id; L.lastRunnerUp = st[1].id;
     L.champion = st[0].id;
@@ -3729,7 +3733,7 @@ const CONT = {
   ekc: { name: EKC_NAME, at: CAF_AT, hist: 'ekcHistory', prize: 60, label: 'Champions of Europe' },
   ecc: { name: ECC_NAME, at: CONFED_AT, hist: 'eccHistory', prize: 25, label: 'Euro Contender Cup winners' }
 };
-function contKeys() { return CUR_CC === 'ZA' ? ['caf', 'confed'] : (isEuro(CUR_CC) ? ['ekc', 'ecc'] : []); }
+function contKeys() { return isAfr(CUR_CC) ? ['caf', 'confed'] : (isEuro(CUR_CC) ? ['ekc', 'ecc'] : []); }
 function contKeysAll() { return ['caf', 'confed', 'ekc', 'ecc']; }
 function playContRound(G, k) { const c = CONT[k]; return playContinentalRound(G, k, c.name, c.prize, c.hist, 'caf'); }
 function contHomeE(e) { return !!e && e.sa && !(typeof e.id === 'string' && e.id.indexOf('ov') === 0); }
@@ -3747,7 +3751,7 @@ function euroTier(G, cc, tier) {
   return all.sort((a, b) => (globalStr(G.teams[b]) - globalStr(G.teams[a])) || (teamOverall(G.teams[b]) - teamOverall(G.teams[a])));
 }
 /* domestic cups of every country: ours is the real cup, the others are settled in the background so every league has a cup winner */
-const CUP_NAMES = { ZA: null, GB: 'English Challenge Cup', ES: 'Copa de España' };
+const CUP_NAMES = { ZA: null, GB: 'English Challenge Cup', ES: 'Copa de España', EG: 'Egypt Cup', MA: 'Throne Cup', DZ: 'Algerian Cup' };
 function cupNameOf(cc) { return (cc === CUR_CC || !CUP_NAMES[cc]) ? CUP_NAME : CUP_NAMES[cc]; }
 function quickCup(G, ids) {
   let list = shuffle(ids.slice()), runner = null;
@@ -3842,8 +3846,11 @@ function euroSeasonEnd(G) {
   const e = G.africa && G.africa.ecc && G.africa.ecc.winner; G.euroHolder = e ? e.id : null;
 }
 
-function entrantSA(G, rank) {
-  if (CUR_CC !== 'ZA') { const l = euroTier(G, 'ZA', 0); return l[Math.min(rank, l.length - 1)]; }
+function afrVis(A) { return (A.leagues || []).filter(L => !L.retired); }
+function afrRealCCs(G) { return AFR_CCS.filter(cc => cc === CUR_CC || (G.ov && (G.ov.ccs || [G.ov.cc]).includes(cc))); }
+function entrantSA(G, rank, cc) {
+  cc = cc || 'ZA';
+  if (cc !== 'ZA' || CUR_CC !== 'ZA') { const l = euroTier(G, cc, 0); return l.length ? l[Math.min(rank, l.length - 1)] : null; }
   const prev = G.records.seasons[G.records.seasons.length - 1];
   if (prev && rank <= 1) return rank === 0 ? prev.champ : (prev.runnerUp != null ? prev.runnerUp : prev.champ);
   if (prev && prev.topEight && prev.topEight[rank] != null && G.teams[prev.topEight[rank]]) return prev.topEight[rank];   // last season's final table
@@ -3854,10 +3861,12 @@ function entrantSA(G, rank) {
 function buildCAF(G) {
   const A = G.africa;
   const list = [];
-  list.push({ sa: true, id: entrantSA(G, 0) });
-  const second = entrantSA(G, 1);
-  list.push({ sa: true, id: second === list[0].id ? entrantSA(G, 2) : second });
-  const byRank = A.leagues.slice().sort((a, b) => a.rank - b.rank);
+  /* every African league with real clubs (South Africa, Egypt, Morocco, Algeria) sends its top two, exactly like South Africa */
+  afrRealCCs(G).forEach(cc => {
+    const a = entrantSA(G, 0, cc); let b = entrantSA(G, 1, cc); if (b === a) b = entrantSA(G, 2, cc);
+    [a, b].forEach(id => { if (id != null && G.teams[id] && !list.some(x => x.sa && x.id === id)) list.push({ sa: true, id }); });
+  });
+  const byRank = afrVis(A).sort((a, b) => a.rank - b.rank);
   const need = 16 - list.length;
   byRank.slice(0, need).forEach(L => {
     const champ = L.lastChampion || afrTable(L)[0].id;
@@ -3879,11 +3888,14 @@ function buildConfed(G) {
   const list = [];
   /* 3rd to 5th in last season's table (or the strongest clubs in season one), never a club already in the Champions League */
   const inCaf = new Set((A.caf && A.caf.alive ? A.caf.alive : []).filter(x => x.sa).map(x => x.id));
-  for (let r = 2; list.length < 3 && r < 14; r++) {
-    const id = entrantSA(G, r);
-    if (id != null && !inCaf.has(id) && !list.some(x => x.sa && x.id === id)) list.push({ sa: true, id });
-  }
-  const byRank = A.leagues.slice().sort((a, b) => a.rank - b.rank);
+  afrRealCCs(G).forEach(cc => {
+    let got = 0;
+    for (let r = 2; got < 3 && r < 14; r++) {
+      const id = entrantSA(G, r, cc);
+      if (id != null && G.teams[id] && !inCaf.has(id) && !list.some(x => x.sa && x.id === id)) { list.push({ sa: true, id }); got++; }
+    }
+  });
+  const byRank = afrVis(A).sort((a, b) => a.rank - b.rank);
   const cafIds = new Set((A.caf && A.caf.alive ? A.caf.alive : []).filter(x => !x.sa).map(x => x.id));
   const need = 16 - list.length;
   const candidates = [];
@@ -4200,8 +4212,8 @@ function crossMove(id, wage, years) {
   years = years || 3;
   const prev = JSON.parse(JSON.stringify(old.manager));
   (prev.clubs || []).forEach(c => { if (!c.n) { const tt = old.teams[c.id]; if (tt) c.n = tt.n; } });
-  const season = old.season, tn = tgt.n, ts = tgt.s, oldCC = old.cc || 'ZA', oldName = old.teams[old.myTeam].n;
-  const key = t => t.n + '|' + t.s;
+  const tk = (tgt.ck || (tgt.n + '|' + tgt.s)).split('|'), season = old.season, tn = tk[0], ts = tk[1], oldCC = old.cc || 'ZA', oldName = old.teams[old.myTeam].n;
+  const key = t => t.ck || (t.n + '|' + t.s);
   const oldHome = old.teams.slice(), oldOv = old.ov.teams.slice();
   const nameOfOld = {}; oldHome.concat(oldOv).forEach(t => { nameOfOld[t.id] = t.n; });
   /* a fresh start for the clubs you leave and join: the previous manager's not-for-sale and listing decisions do not carry over */
@@ -5246,6 +5258,64 @@ Object.assign(CREST_IMGS, {
 });
 Object.assign(KIT_STYLE_OVERRIDE, {"Royal Madrid|Royal Madrid": 0, "Barcelona City|Barcelona": 1, "Club Madrid|Club Madrid": 1, "Real Sevilla|Sevilla": 0, "Club Bilbao|Bilbao": 1, "San Sociedad|San Sociedad": 1, "Villarreal Gran.|Villarreal": 0, "Valencia Ciudad|Valencia": 0, "Sevil de Betis|Betis": 1, "Vigo Sky|Vigo Sky": 0, "Real Osasuna|Osasuna": 0, "FC Español|Español": 1, "South Getafe|Getafe": 0, "Lavante de Club|Lavante": 1, "Diportivo Blues|Diportivo": 1, "Caruña|Caruña": 1, "Real Santander|Santander": 0, "Màlaga Balòn|Màlaga": 0, "New Càdiz|Càdiz": 0, "Elche Nuevo|Elche": 0, "Las Palmas|Las Palmas": 0, "Vallecas FC|Vallecas": 4, "Mallorca Red|Mallorca": 0, "Girona de Club|Girona": 1, "Sporting Almerìa|Almerìa": 1, "Granada Utd|Granada": 0, "Royal Oviedo|Oviedo": 0, "Las Gijòn|Gijòn": 1, "Royal Tenerife|Tenerife": 0, "Valladolid Velvet|Valladolid": 1, "Vigo Fortuna|Vigo Fortuna": 0, "Eibar Grande|Eibar": 0, "Real Còrdoba|Còrdoba": 1, "Leganès Nova|Leganès": 1, "Real Albacete|Albacete": 0, "Sabadell UG.|Sabadell": 0, "Burgos City|Burgos": 0, "Ceuta SBN|Ceuta": 1, "Castellòn CF|Castellòn": 1, "San Sebantiàn FC|Sebantiàn": 0});
 
+const CLUBS_EG = [{"n": "Al Cairo", "s": "Al Cairo", "nick": "The Red Eagles", "city": "Cairo", "t": 0, "base": 9.5, "fin": 130, "youth": 5, "c1": "#c8102e", "c2": "#d4a017", "scout": "AFR"}, {"n": "Zamalek de Club", "s": "Zamalek", "nick": "The White Knights", "city": "Giza", "t": 0, "base": 9.3, "fin": 105, "youth": 4, "c1": "#ffffff", "c2": "#c8102e", "scout": "AFR"}, {"n": "New Pyramids FC", "s": "Pyramids", "nick": "The Pyramidmen", "city": "Cairo", "t": 0, "base": 8.9, "fin": 100, "youth": 5, "c1": "#1e5bd8", "c2": "#ffffff", "scout": "AFR"}, {"n": "Al Port Said", "s": "Port Said", "nick": "The Green Eagles", "city": "Port Said", "t": 0, "base": 8.1, "fin": 45, "youth": 3, "c1": "#1f8a3b", "c2": "#ffffff", "scout": "AFR"}, {"n": "Real Giza", "s": "Real Giza", "nick": "The Sphinx", "city": "Giza", "t": 0, "base": 8.0, "fin": 42, "youth": 3, "c1": "#1f7a3a", "c2": "#e3b72a", "scout": "AFR"}, {"n": "Ismailia Dragons", "s": "Ismailia", "nick": "The Dragons", "city": "Ismailia", "t": 0, "base": 7.9, "fin": 40, "youth": 3, "c1": "#2a8bdc", "c2": "#0b2a6b", "scout": "AFR"}, {"n": "Alex of Smouha FC", "s": "Smouha", "nick": "The Lighthouse", "city": "Alexandria", "t": 0, "base": 7.5, "fin": 34, "youth": 3, "c1": "#0b3b8f", "c2": "#c9a227", "scout": "AFR"}, {"n": "Petrojet Sky", "s": "Petrojet", "nick": "The Jets", "city": "Suez", "t": 0, "base": 7.4, "fin": 36, "youth": 3, "c1": "#1d3f9a", "c2": "#d3202a", "scout": "AFR"}, {"n": "East Cairo FC", "s": "East Cairo", "nick": "The Citadel", "city": "Cairo", "t": 0, "base": 7.2, "fin": 30, "youth": 3, "c1": "#1f7a3a", "c2": "#f2b705", "scout": "AFR"}, {"n": "New Cairo", "s": "New Cairo", "nick": "The Skyline", "city": "Cairo", "t": 0, "base": 7.0, "fin": 30, "youth": 3, "c1": "#c8102e", "c2": "#111111", "scout": "AFR"}, {"n": "Giza United", "s": "Giza United", "nick": "The Falcons", "city": "Giza", "t": 0, "base": 6.9, "fin": 26, "youth": 3, "c1": "#7a1220", "c2": "#c9a227", "scout": "AFR"}, {"n": "Suez Canal FC", "s": "Suez Canal", "nick": "The Anchors", "city": "Suez", "t": 0, "base": 6.8, "fin": 24, "youth": 2, "c1": "#c8102e", "c2": "#111111", "scout": "AFR"}, {"n": "New Gouna", "s": "New Gouna", "nick": "The Gulls", "city": "Hurghada", "t": 0, "base": 6.6, "fin": 26, "youth": 3, "c1": "#f28c28", "c2": "#16a5b8", "scout": "AFR"}, {"n": "Maadi Beasts", "s": "Maadi", "nick": "The Panthers", "city": "Cairo", "t": 0, "base": 6.5, "fin": 22, "youth": 2, "c1": "#ffd400", "c2": "#111111", "scout": "AFR"}, {"n": "El Mahalla Athlatic", "s": "El Mahalla", "nick": "The Cotton Men", "city": "El Mahalla", "t": 0, "base": 6.3, "fin": 20, "youth": 2, "c1": "#1b4fa8", "c2": "#ffffff", "scout": "AFR"}, {"n": "Shubra El Kheima", "s": "Shubra", "nick": "The Eagles", "city": "Shubra El Kheima", "t": 0, "base": 6.1, "fin": 19, "youth": 2, "c1": "#1d3f9a", "c2": "#c8102e", "scout": "AFR"}, {"n": "FC Asyut", "s": "Asyut", "nick": "The Oilers", "city": "Asyut", "t": 0, "base": 6.0, "fin": 18, "youth": 2, "c1": "#c8102e", "c2": "#111111", "scout": "AFR"}, {"n": "Abu Qir Ballers", "s": "Abu Qir", "nick": "The Mariners", "city": "Alexandria", "t": 0, "base": 5.9, "fin": 17, "youth": 2, "c1": "#0b3b8f", "c2": "#1f7a3a", "scout": "AFR"}, {"n": "FC Sheik Zayed", "s": "Sheik Zayed", "nick": "The Diamonds", "city": "Giza", "t": 0, "base": 5.8, "fin": 17, "youth": 2, "c1": "#8e1b2e", "c2": "#1d3f7a", "scout": "AFR"}, {"n": "FC Alexandria", "s": "Alexandria", "nick": "The Castle Men", "city": "Alexandria", "t": 0, "base": 5.7, "fin": 16, "youth": 2, "c1": "#0f7a3f", "c2": "#e3b72a", "scout": "AFR"}];
+const CLUBS_MA = [{"n": "Red Casablanca", "s": "Red Casa", "nick": "The Red Giants", "city": "Casablanca", "t": 0, "base": 9.4, "fin": 120, "youth": 5, "c1": "#b3121f", "c2": "#d4a017", "scout": "AFR"}, {"n": "Green Casablanca", "s": "Green Casa", "nick": "The Green Eagles", "city": "Casablanca", "t": 0, "base": 9.3, "fin": 115, "youth": 5, "c1": "#1b7a3a", "c2": "#ffffff", "scout": "AFR"}, {"n": "Berkane de Orange", "s": "Berkane", "nick": "The Oranges", "city": "Berkane", "t": 0, "base": 8.9, "fin": 70, "youth": 4, "c1": "#f28c28", "c2": "#222222", "scout": "AFR"}, {"n": "Real Rabat", "s": "Real Rabat", "nick": "The Army", "city": "Rabat", "t": 0, "base": 8.4, "fin": 52, "youth": 4, "c1": "#8c1c2c", "c2": "#1f6b3a", "scout": "AFR"}, {"n": "Rabat United", "s": "Rabat United", "nick": "The Reds", "city": "Rabat", "t": 0, "base": 7.8, "fin": 38, "youth": 3, "c1": "#b3121f", "c2": "#ffffff", "scout": "AFR"}, {"n": "Fez de Club", "s": "Fez", "nick": "The Blackbirds", "city": "Fez", "t": 0, "base": 7.6, "fin": 34, "youth": 3, "c1": "#111111", "c2": "#f2c500", "scout": "AFR"}, {"n": "FC Tangier", "s": "Tangier", "nick": "The Strait", "city": "Tangier", "t": 0, "base": 7.5, "fin": 34, "youth": 3, "c1": "#1d4fa8", "c2": "#ffffff", "scout": "AFR"}, {"n": "Agadir Atlantic", "s": "Agadir", "nick": "The Atlantics", "city": "Agadir", "t": 0, "base": 7.4, "fin": 32, "youth": 3, "c1": "#1a4a8c", "c2": "#c8102e", "scout": "AFR"}, {"n": "El Jadida Green", "s": "El Jadida", "nick": "The Greens", "city": "El Jadida", "t": 0, "base": 7.2, "fin": 28, "youth": 3, "c1": "#0f6b3a", "c2": "#c9a227", "scout": "AFR"}, {"n": "El Marrakech", "s": "Marrakech", "nick": "The Lions", "city": "Marrakech", "t": 0, "base": 7.1, "fin": 28, "youth": 3, "c1": "#c8541e", "c2": "#f1d9a0", "scout": "AFR"}, {"n": "Meknès Royals", "s": "Meknès", "nick": "The Royals", "city": "Meknès", "t": 0, "base": 6.9, "fin": 24, "youth": 2, "c1": "#b3121f", "c2": "#ffffff", "scout": "AFR"}, {"n": "Tèmara Leopards", "s": "Tèmara", "nick": "The Leopards", "city": "Tèmara", "t": 0, "base": 6.7, "fin": 22, "youth": 2, "c1": "#c8102e", "c2": "#ffffff", "scout": "AFR"}, {"n": "Tiznit Eagles", "s": "Tiznit", "nick": "The Eagles", "city": "Tiznit", "t": 0, "base": 6.5, "fin": 20, "youth": 2, "c1": "#1c3f95", "c2": "#6cb7e6", "scout": "AFR"}, {"n": "Zemamra Ballers", "s": "Zemamra", "nick": "The Ballers", "city": "Zemamra", "t": 0, "base": 6.3, "fin": 19, "youth": 2, "c1": "#1d6fd6", "c2": "#ffffff", "scout": "AFR"}, {"n": "New Tètouan", "s": "Tètouan", "nick": "The Doves", "city": "Tètouan", "t": 0, "base": 6.2, "fin": 18, "youth": 2, "c1": "#c8102e", "c2": "#ffffff", "scout": "AFR"}, {"n": "FCU Touarga", "s": "Touarga", "nick": "The Fortress", "city": "Rabat", "t": 0, "base": 6.0, "fin": 17, "youth": 2, "c1": "#f2c500", "c2": "#1f6b3a", "scout": "AFR"}, {"n": "Oujda Athletic", "s": "Oujda", "nick": "The Easterners", "city": "Oujda", "t": 0, "base": 5.9, "fin": 16, "youth": 2, "c1": "#7a1220", "c2": "#ffffff", "scout": "AFR"}, {"n": "Safi Marine", "s": "Safi", "nick": "The Mariners", "city": "Safi", "t": 0, "base": 5.8, "fin": 16, "youth": 2, "c1": "#0b4f8a", "c2": "#f2c500", "scout": "AFR"}, {"n": "Nador Rif", "s": "Nador", "nick": "The Rif Men", "city": "Nador", "t": 0, "base": 5.8, "fin": 15, "youth": 2, "c1": "#2e7d32", "c2": "#ffffff", "scout": "AFR"}, {"n": "Mohammedia Blues", "s": "Mohammedia", "nick": "The Blues", "city": "Mohammedia", "t": 0, "base": 5.7, "fin": 15, "youth": 2, "c1": "#1d4fa8", "c2": "#ffffff", "scout": "AFR"}];
+const CLUBS_DZ = [{"n": "Belouizdad FC", "s": "Belouizdad", "nick": "The Reds of Algiers", "city": "Algiers", "t": 0, "base": 9.0, "fin": 80, "youth": 5, "c1": "#c8102e", "c2": "#ffffff", "scout": "AFR"}, {"n": "Algiers United", "s": "Algiers Utd", "nick": "The Mariners", "city": "Algiers", "t": 0, "base": 8.7, "fin": 70, "youth": 4, "c1": "#1f7a3a", "c2": "#c8102e", "scout": "AFR"}, {"n": "RNB Sétif", "s": "Sétif", "nick": "The Black Eagles", "city": "Sétif", "t": 0, "base": 8.5, "fin": 60, "youth": 4, "c1": "#111111", "c2": "#ffffff", "scout": "AFR"}, {"n": "Tizi Ouzou", "s": "Tizi Ouzou", "nick": "The Lions of Djurdjura", "city": "Tizi Ouzou", "t": 0, "base": 8.4, "fin": 55, "youth": 4, "c1": "#f2c500", "c2": "#1f7a3a", "scout": "AFR"}, {"n": "Roar Oran", "s": "Oran", "nick": "The Roaring Lions", "city": "Oran", "t": 0, "base": 7.8, "fin": 40, "youth": 3, "c1": "#c8102e", "c2": "#1d3f7a", "scout": "AFR"}, {"n": "Algiers deClub", "s": "Alger DC", "nick": "The Fortress", "city": "Algiers", "t": 0, "base": 7.6, "fin": 36, "youth": 3, "c1": "#8c1020", "c2": "#111111", "scout": "AFR"}, {"n": "Bou Constantine", "s": "Constantine", "nick": "The Falcons", "city": "Constantine", "t": 0, "base": 7.4, "fin": 32, "youth": 3, "c1": "#1f7a3a", "c2": "#111111", "scout": "AFR"}, {"n": "New Rouissat", "s": "Rouissat", "nick": "The Foxes", "city": "Ouargla", "t": 0, "base": 7.3, "fin": 30, "youth": 3, "c1": "#1d3f95", "c2": "#111111", "scout": "AFR"}, {"n": "Asonic Chlef", "s": "Chlef", "nick": "The Lions", "city": "Chlef", "t": 0, "base": 7.0, "fin": 26, "youth": 3, "c1": "#c8102e", "c2": "#d4a017", "scout": "AFR"}, {"n": "El Biar", "s": "El Biar", "nick": "The Hilltop", "city": "Algiers", "t": 0, "base": 6.9, "fin": 26, "youth": 3, "c1": "#c8102e", "c2": "#1d3f95", "scout": "AFR"}, {"n": "Olympique Biskra", "s": "Biskra", "nick": "The Desert Green", "city": "Biskra", "t": 0, "base": 6.8, "fin": 24, "youth": 2, "c1": "#111111", "c2": "#1f6b3a", "scout": "AFR"}, {"n": "Khenchela Royals", "s": "Khenchela", "nick": "The Royals", "city": "Khenchela", "t": 0, "base": 6.6, "fin": 22, "youth": 2, "c1": "#111111", "c2": "#ffffff", "scout": "AFR"}, {"n": "Tèmouchent Red", "s": "Tèmouchent", "nick": "The Reds", "city": "Aïn Témouchent", "t": 0, "base": 6.4, "fin": 20, "youth": 2, "c1": "#c8102e", "c2": "#ffffff", "scout": "AFR"}, {"n": "Akbou Wizards", "s": "Akbou", "nick": "The Wizards", "city": "Akbou", "t": 0, "base": 6.2, "fin": 19, "youth": 2, "c1": "#2a8bdc", "c2": "#ffffff", "scout": "AFR"}, {"n": "FC Bèchar", "s": "Bèchar", "nick": "The Desert Eagles", "city": "Béchar", "t": 0, "base": 6.0, "fin": 18, "youth": 2, "c1": "#1f7a3a", "c2": "#c9a227", "scout": "AFR"}, {"n": "Aknoun Stars", "s": "Aknoun", "nick": "The Stars", "city": "Algiers", "t": 0, "base": 5.9, "fin": 17, "youth": 2, "c1": "#c8102e", "c2": "#111111", "scout": "AFR"}, {"n": "Annaba Coast", "s": "Annaba", "nick": "The Coastmen", "city": "Annaba", "t": 0, "base": 5.8, "fin": 16, "youth": 2, "c1": "#0b4f8a", "c2": "#ffffff", "scout": "AFR"}, {"n": "Blida Roses", "s": "Blida", "nick": "The Roses", "city": "Blida", "t": 0, "base": 5.8, "fin": 16, "youth": 2, "c1": "#c2185b", "c2": "#ffffff", "scout": "AFR"}, {"n": "Mascara Lions", "s": "Mascara", "nick": "The Lions", "city": "Mascara", "t": 0, "base": 5.7, "fin": 15, "youth": 2, "c1": "#2e7d32", "c2": "#ffffff", "scout": "AFR"}, {"n": "Saoura Desert", "s": "Saoura", "nick": "The Desert Men", "city": "Saoura", "t": 0, "base": 5.7, "fin": 15, "youth": 2, "c1": "#d4a017", "c2": "#111111", "scout": "AFR"}];
+Object.assign(CREST_IMGS, {
+"FC Alexandria|Alexandria": "img/crests/eg-fc-alexandria-f40eef.webp",
+"Al Cairo|Al Cairo": "img/crests/eg-al-cairo-06805d.webp",
+"Zamalek de Club|Zamalek": "img/crests/eg-zamalek-de-club-b1cca4.webp",
+"New Pyramids FC|Pyramids": "img/crests/eg-new-pyramids-fc-89d511.webp",
+"Al Port Said|Port Said": "img/crests/eg-al-port-said-89ce56.webp",
+"Real Giza|Real Giza": "img/crests/eg-real-giza-366982.webp",
+"Ismailia Dragons|Ismailia": "img/crests/eg-ismailia-dragons-461daa.webp",
+"Alex of Smouha FC|Smouha": "img/crests/eg-alex-of-smouha-fc-cfc81a.webp",
+"Petrojet Sky|Petrojet": "img/crests/eg-petrojet-sky-8792b6.webp",
+"East Cairo FC|East Cairo": "img/crests/eg-east-cairo-fc-61a9c4.webp",
+"New Cairo|New Cairo": "img/crests/eg-new-cairo-aa7a9c.webp",
+"Giza United|Giza United": "img/crests/eg-giza-united-b4b2c6.webp",
+"Suez Canal FC|Suez Canal": "img/crests/eg-suez-canal-fc-69ef63.webp",
+"New Gouna|New Gouna": "img/crests/eg-new-gouna-a67a47.webp",
+"Maadi Beasts|Maadi": "img/crests/eg-maadi-beasts-c135f6.webp",
+"El Mahalla Athlatic|El Mahalla": "img/crests/eg-el-mahalla-athlatic-6f3921.webp",
+"Shubra El Kheima|Shubra": "img/crests/eg-shubra-el-kheima-243f7f.webp",
+"FC Asyut|Asyut": "img/crests/eg-fc-asyut-84219a.webp",
+"Abu Qir Ballers|Abu Qir": "img/crests/eg-abu-qir-ballers-22f349.webp",
+"FC Sheik Zayed|Sheik Zayed": "img/crests/eg-fc-sheik-zayed-f28544.webp",
+"Red Casablanca|Red Casa": "img/crests/ma-red-casablanca-f80ba6.webp",
+"Green Casablanca|Green Casa": "img/crests/ma-green-casablanca-4cf7b0.webp",
+"Berkane de Orange|Berkane": "img/crests/ma-berkane-de-orange-82bca0.webp",
+"Real Rabat|Real Rabat": "img/crests/ma-real-rabat-538ce8.webp",
+"Rabat United|Rabat United": "img/crests/ma-rabat-united-957998.webp",
+"Fez de Club|Fez": "img/crests/ma-fez-de-club-688ab8.webp",
+"FC Tangier|Tangier": "img/crests/ma-fc-tangier-3410f4.webp",
+"Agadir Atlantic|Agadir": "img/crests/ma-agadir-atlantic-6a8ab2.webp",
+"El Jadida Green|El Jadida": "img/crests/ma-el-jadida-green-d234c0.webp",
+"El Marrakech|Marrakech": "img/crests/ma-el-marrakech-821334.webp",
+"Meknès Royals|Meknès": "img/crests/ma-mekns-royals-e203a0.webp",
+"Tèmara Leopards|Tèmara": "img/crests/ma-tmara-leopards-b109e2.webp",
+"Tiznit Eagles|Tiznit": "img/crests/ma-tiznit-eagles-882448.webp",
+"Zemamra Ballers|Zemamra": "img/crests/ma-zemamra-ballers-ad3f11.webp",
+"New Tètouan|Tètouan": "img/crests/ma-new-ttouan-96d8eb.webp",
+"FCU Touarga|Touarga": "img/crests/ma-fcu-touarga-e2220f.webp",
+"Belouizdad FC|Belouizdad": "img/crests/dz-belouizdad-fc-04d71a.webp",
+"Algiers United|Algiers Utd": "img/crests/dz-algiers-united-d4d254.webp",
+"RNB Sétif|Sétif": "img/crests/dz-rnb-stif-1d01e7.webp",
+"Tizi Ouzou|Tizi Ouzou": "img/crests/dz-tizi-ouzou-a61902.webp",
+"Roar Oran|Oran": "img/crests/dz-roar-oran-349fd2.webp",
+"Algiers deClub|Alger DC": "img/crests/dz-algiers-declub-343c15.webp",
+"Bou Constantine|Constantine": "img/crests/dz-bou-constantine-b1b0d6.webp",
+"New Rouissat|Rouissat": "img/crests/dz-new-rouissat-a8c46b.webp",
+"Asonic Chlef|Chlef": "img/crests/dz-asonic-chlef-632dd3.webp",
+"El Biar|El Biar": "img/crests/dz-el-biar-dc9d77.webp",
+"Olympique Biskra|Biskra": "img/crests/dz-olympique-biskra-f4ba06.webp",
+"Khenchela Royals|Khenchela": "img/crests/dz-khenchela-royals-b77325.webp",
+"Tèmouchent Red|Tèmouchent": "img/crests/dz-tmouchent-red-0ce765.webp",
+"Akbou Wizards|Akbou": "img/crests/dz-akbou-wizards-86d3d6.webp",
+"FC Bèchar|Bèchar": "img/crests/dz-fc-bchar-d86911.webp",
+"Aknoun Stars|Aknoun": "img/crests/dz-aknoun-stars-82ce44.webp"
+});
+
 const CLUBS_SA = CLUBS.slice();
 let _menuAll = null, _cupsSubs = null;
 const EN_HIDDEN_TABS = ['africa', 'nations', 'world', 'cities'];
@@ -5254,13 +5324,18 @@ const EN_HIDDEN_TABS = ['africa', 'nations', 'world', 'cities'];
    Every career also carries the clubs of the other countries (England and Spain in a South African career, and so on).
    They play an abstract season, appear in the club rankings, and their players can be bought.
    Prices and wages scale with OV_MULT, from the point of view of the country you manage in. */
-const WORLD_CCS = ['ZA', 'GB', 'ES'];
+const WORLD_CCS = ['ZA', 'GB', 'ES', 'EG', 'MA', 'DZ'];
+const AFR_CCS = ['ZA', 'EG', 'MA', 'DZ'];
+function isAfr(cc) { return AFR_CCS.indexOf(cc) >= 0; }
 const WORLD = {
   ZA: { nat: 'ZA', region: 'AFR', name: 'South Africa', demo: 'South African', cup: 'Thatbank Cup', cupN: 80, scout: { AFR: 1, EUR: 0, SAM: 0, ASIA: 0, NAM: 0 }, regions: ['South Africa', 'Rest of Africa', 'Europe'] },
   GB: { nat: 'GB', region: 'EUR', name: 'England', demo: 'English', cup: 'Cup of England', cupN: 40, scout: { EUR: 1, AFR: 0, SAM: 0, ASIA: 0, NAM: 0 }, regions: ['England', 'Africa', 'Rest of Europe'] },
-  ES: { nat: 'ES', region: 'EUR', name: 'Spain', demo: 'Spanish', cup: 'Copa de Fútbol', cupN: 40, scout: { EUR: 1, AFR: 0, SAM: 1.2, ASIA: 0, NAM: 0 }, regions: ['Spain', 'Africa', 'Rest of Europe'] }
+  ES: { nat: 'ES', region: 'EUR', name: 'Spain', demo: 'Spanish', cup: 'Copa de Fútbol', cupN: 40, scout: { EUR: 1, AFR: 0, SAM: 1.2, ASIA: 0, NAM: 0 }, regions: ['Spain', 'Africa', 'Rest of Europe'] },
+  EG: { nat: 'EG', region: 'AFR', name: 'Egypt', demo: 'Egyptian', cup: 'Egypt Cup', cupN: 20, scout: { AFR: 1, EUR: 0, SAM: 0, ASIA: 0.3, NAM: 0 }, regions: ['Egypt', 'Rest of Africa', 'Europe'] },
+  MA: { nat: 'MA', region: 'AFR', name: 'Morocco', demo: 'Moroccan', cup: 'Throne Cup', cupN: 20, scout: { AFR: 1, EUR: 0.4, SAM: 0, ASIA: 0, NAM: 0 }, regions: ['Morocco', 'Rest of Africa', 'Europe'] },
+  DZ: { nat: 'DZ', region: 'AFR', name: 'Algeria', demo: 'Algerian', cup: 'Algerian Cup', cupN: 20, scout: { AFR: 1, EUR: 0.4, SAM: 0, ASIA: 0, NAM: 0 }, regions: ['Algeria', 'Rest of Africa', 'Europe'] }
 };
-function worldClubs(cc) { return cc === 'GB' ? CLUBS_EN : cc === 'ES' ? CLUBS_ES : CLUBS_SA; }
+function worldClubs(cc) { return cc === 'GB' ? CLUBS_EN : cc === 'ES' ? CLUBS_ES : cc === 'EG' ? CLUBS_EG : cc === 'MA' ? CLUBS_MA : cc === 'DZ' ? CLUBS_DZ : CLUBS_SA; }
 function isEuro(cc) { return cc === 'GB' || cc === 'ES'; }
 const OV_MULT = { ZA: { GB: 1, ES: 1 }, GB: { ZA: 1, ES: 1 }, ES: { ZA: 1, GB: 1 } };   /* one price scale: value follows rating, age and potential, never the league */
 function ovCCs() { return WORLD_CCS.filter(c => c !== CUR_CC); }
@@ -5319,6 +5394,8 @@ function ovEnsure(G) {
   if (!ov.ccs) ov.ccs = Array.from(new Set(ov.teams.map(t => t.cc)));
   ov.leagues.forEach(L => { if (!L.cc) L.cc = ov.cc; });
   ovCCs().forEach(cc => { if (!ov.ccs.includes(cc)) ovAddCountry(G, cc); });
+  /* Egypt, Morocco and Algeria now have real clubs: the old made-up leagues stay only to finish a bracket already in progress */
+  try { if (G.africa && G.africa.leagues) G.africa.leagues.forEach(L => { if (isAfr(L.code)) L.retired = true; }); } catch (e) { }
   try { teApplyOv(G); } catch (e) { }
 }
 function ovMatchStats(t, gf, ga, refresh) {
@@ -5356,7 +5433,7 @@ function ovRound(G) {
 }
 function ovFinish(G) { const ov = G.ov; if (!ov) return; let g = 0; while (ov.leagues.some(L => L.round < L.fixtures.length) && g++ < 60) ovRound(G); }
 /* keeps every country on the same global rating scale: each division's average drifts back to its starting level */
-const RATE_BASE = { ZA0: 70.6, ZA1: 63.5, ZA2: 60.7, ZA3: 58.2, ZA4: 55.6, GB0: 80.5, GB1: 73.8, ES0: 79.1, ES1: 72.7 };
+const RATE_BASE = { EG0: 70, MA0: 70, DZ0: 70, ZA0: 70.6, ZA1: 63.5, ZA2: 60.7, ZA3: 58.2, ZA4: 55.6, GB0: 80.5, GB1: 73.8, ES0: 79.1, ES1: 72.7 };
 function anchorRatings(G) {
   const all = G.teams.concat(G.ov ? G.ov.teams : []), grp = {};
   all.forEach(t => { if (t.id === G.myTeam) return; const k = (t.cc || CUR_CC) + t.tier; if (RATE_BASE[k] != null) (grp[k] = grp[k] || []).push(t); });
@@ -5430,11 +5507,12 @@ function setCountry(cc) {
 /* the cups of the country you manage in: [key, name] */
 function cupList() {
   if (CUR_CC === 'ZA') return [['cup', 'Thatbank Cup'], ['s8', 'Mzansi8'], ['ko', 'Bayakhala Knockout'], ['caf', 'African Champions League'], ['confed', 'African Football Cup']];
+  if (isAfr(CUR_CC)) return [['cup', CUP_NAME], ['caf', 'African Champions League'], ['confed', 'African Football Cup']];
   return [['cup', CUP_NAME], ['ekc', EKC_NAME], ['ecc', ECC_NAME]];
 }
 function kitStyleOf(t) {
   if (t.kitStyle != null) return t.kitStyle;
-  const key = (t.n || '') + '|' + (t.s || '');
+  const key = t.ck || ((t.n || '') + '|' + (t.s || ''));
   if (KIT_STYLE_OVERRIDE.hasOwnProperty(key)) return KIT_STYLE_OVERRIDE[key];
   const str = t.id || t.s || '';
   let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
@@ -6283,7 +6361,7 @@ function buildTierChips() {
   const bar = $('#pickTierBar'); if (!bar) return;
   let cb = $('#pickCcBar'); if (!cb) { cb = el('div', 'chipbar'); cb.id = 'pickCcBar'; cb.style.cssText = 'padding-left:0;border:none;margin-bottom:4px'; bar.parentNode.insertBefore(cb, bar); }
   cb.innerHTML = '';
-  [['ZA', 'South Africa'], ['GB', 'England'], ['ES', 'Spain']].forEach(([cc, nm]) => {
+  [['ZA', 'South Africa'], ['GB', 'England'], ['ES', 'Spain'], ['EG', 'Egypt'], ['MA', 'Morocco'], ['DZ', 'Algeria']].forEach(([cc, nm]) => {
     const b = el('button', 'chip', `<span style="display:inline-flex;vertical-align:middle;margin-right:7px">${flagSVG(cc, 22)}</span>${nm}`);
     b.setAttribute('aria-pressed', cc === pickCC); b.type = 'button';
     b.onclick = () => { if (pickCC === cc) return; pickCC = cc; pickTier = 0; pickClub = null; const sb = $('#startBtn'); if (sb) sb.disabled = true; const h = $('#startHint'); if (h) h.textContent = 'Select a club to begin.'; buildTierChips(); buildClubGrid(); };
@@ -6332,7 +6410,7 @@ buildTierChips();
 })();
 (function deepLink(){ try { const q = new URLSearchParams(location.search), c = q.get('club');
   if (c) { const find = L => L.findIndex(x => x.s.toLowerCase() === c.toLowerCase() || x.n.toLowerCase() === c.toLowerCase());
-    let cc = 'ZA', L = CLUBS_SA, i = find(L); if (i < 0) { cc = 'GB'; L = CLUBS_EN; i = find(L); } if (i < 0) { cc = 'ES'; L = CLUBS_ES; i = find(L); }
+    let cc = 'ZA', L = CLUBS_SA, i = find(L); if (i < 0) { cc = 'GB'; L = CLUBS_EN; i = find(L); } if (i < 0) { cc = 'ES'; L = CLUBS_ES; i = find(L); } if (i < 0) { cc = 'EG'; L = CLUBS_EG; i = find(L); } if (i < 0) { cc = 'MA'; L = CLUBS_MA; i = find(L); } if (i < 0) { cc = 'DZ'; L = CLUBS_DZ; i = find(L); }
     if (i >= 0) { pickCC = cc; pickClub = i; pickTier = L[i].t; try { buildTierChips(); buildClubGrid(); } catch (e) { } const bar = $('#pickTierBar'); if (bar) bar.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.cc === pickCC && +x.dataset.tier === pickTier)); buildClubGrid(); $('#startBtn').disabled = false; $('#startBtn').removeAttribute('disabled'); const h = $('#startHint'); if (h) h.textContent = L[i].n + ' - ' + tierShortFor(cc)[L[i].t] + '.'; } }
   if (c || q.has('start')) { $('#landing').style.display = 'none'; $('#start').style.display = 'block'; window.scrollTo(0, 0); } } catch (e) { } })();
 $('#startBtn').onclick = () => {
