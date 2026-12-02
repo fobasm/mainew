@@ -306,6 +306,9 @@ function doEndSeason2() {
   const mineRetired = s.retired.filter(r => r.club === G.myTeam);
   if (mineRetired.length) body += `<p style="color:var(--dim);font-size:13.5px">Hanging up the boots: ` +
     mineRetired.map(r => `${esc(r.name)} (${r.age}, ${r.apps} apps)`).join(', ') + `.</p>`;
+  const mineFreed = (s.freed || []).filter(r => r.club === G.myTeam);
+  if (mineFreed.length) body += `<p style="color:var(--dim);font-size:13.5px">Left on a free (contract not renewed): ` +
+    mineFreed.map(r => `${flagSVG(r.nat, 14)} ${esc(r.name)} (${r.pos}, ${r.age}, rated ${r.rating})`).join(', ') + `.</p>`;
   body = (last.pos === 1 ? `<div class="rvBanner" style="display:flex;align-items:center;justify-content:center;gap:10px">🏆 ${esc(my.n)} are champions ${crestHTML(my, 26)}</div>` : '') +
     `<div class="rvHero"><div><small>Finished</small><b>${ordinal(last.pos)}</b></div><div><small>Points</small><b>${last.pts}</b></div>
       <div><small>Season result</small><b style="color:${fin.net >= 0 ? '#3ddc84' : '#ff6b6b'}">${money(fin.net)}</b></div><div><small>Reputation</small><b>${G.manager.rep}</b></div></div>` + (story ? seasonStoryHTML(story, last) : '') + body;
@@ -1178,11 +1181,11 @@ function zoneClass(i, tier) {
     if (isAfr(CUR_CC) && i <= 4) return 'zone-confed';
     if (isEuro(CUR_CC) && i <= 3) return 'zone-cl';
     if (isEuro(CUR_CC) && i <= 6) return 'zone-confed';
-    if (i >= TIER_SIZE - RELEGATED) return 'zone-down';
+    if (i >= tsz(tier) - RELEGATED) return 'zone-down';
   } else if (tier < TIER_NAMES.length - 1) {
     if (i < AUTO_PROMOTED) return 'zone-up';
     if (i < AUTO_PROMOTED + PLAYOFF_SPOTS) return 'zone-playoff';
-    if (i >= TIER_SIZE - RELEGATED) return 'zone-down';
+    if (i >= tsz(tier) - RELEGATED) return 'zone-down';
   } else {
     if (i < AUTO_PROMOTED) return 'zone-up';
     if (i < AUTO_PROMOTED + PLAYOFF_SPOTS) return 'zone-playoff';
@@ -1361,7 +1364,7 @@ function miniTable(rows, tier) {
         ? '<span><i style="background:#34c471"></i>Promoted</span>'
         : `<span><i style="background:#34c471"></i>Promoted</span><span><i style="background:#fb7b18"></i>Promotion playoff</span><span><i style="background:#ff5a5a"></i>Relegated</span>`}</div></div>`;
   const t2 = me();
-  const mine = G.fixtures[t2.tier].map((rd, i) => ({ i, m: rd.find(m => m.h === G.myTeam || m.a === G.myTeam) }));
+  const mine = G.fixtures[t2.tier].map((rd, i) => ({ i, m: rd.find(m => m.h === G.myTeam || m.a === G.myTeam) })).filter(x => x.m);
   v.innerHTML += `<div class="panel tbl-google"><h4 style="padding:12px 13px 4px">${esc(t2.s)} fixtures<span class="sub" style="color:#9e9ea0;font-weight:400;margin-left:6px">${seasonLabel(G.season)} · ${tierShortOf(t2)}</span></h4>` +
     mine.map(({ i, m }) => {
       const opp = G.teams[m.h === G.myTeam ? m.a : m.h], home = m.h === G.myTeam;
@@ -4579,6 +4582,38 @@ const BTH_PACKS = {
     handle: (first, s, l, d) => bthP([() => l + d, () => first + d, () => first + '_' + s, () => l + '_' + s.toLowerCase() + 'fc', () => 'Ultra_' + s + bthI(1, 99), () => 'Don' + first + bthI(1, 99), () => 'Pena' + s + bthI(1, 99), () => s + 'Siempre' + bthI(1, 99), () => 'El' + first + 'Show', () => first + '_' + s.toLowerCase()])()
   }
 };
+
+/* ---- North African packs: Egypt, Morocco and Algeria each get their own cast, names, banter, dates and slang ---- */
+(function () {
+  const mkLoc = (o) => [[/\bHayibo\b/g, o.hay], [/\bHai suka, man\./g, o.suka], [/\bEish\b/g, o.eish], [/\bAyoba!/g, o.ayoba], [/\bMzansi\b(?! (?:Premier|Championship|3rd|4th|5th|8|Super))/g, o.nat], [/\bMntanami\b/g, o.mnt], [/\bbra\b/g, o.bra], [/\bbraai\b/gi, 'barbecue'], [/\btaxi driver\b/gi, o.taxi], [/\bKasi born\b/g, o.kb], [/\bKasi football\b/g, o.kf], [/\bkasi\b/gi, o.kasi], [/\bsharp sharp\b/g, o.sharp], [/\btop of the log\b/g, 'top of the table'], [/\bthe log\b/g, 'the table'], [/\bR65\b/g, o.price], [/\bLoad ?shedding\b/gi, o.ls], [/\bDiski\b/g, 'football'], [/\bsho\b/g, o.sho], [/\bFreedom Day\b/g, o.fd]];
+  const mkHandle = (tags, pre) => (first, s, l, d) => bthP([() => l + d, () => first + d, () => first + '_' + s, () => l + '_' + s.toLowerCase() + 'fc', () => pre + s + bthI(1, 99), () => bthP(tags) + '_' + first, () => 'El' + first + 'Show', () => s + bthP(tags) + bthI(1, 99), () => first + '_' + s.toLowerCase(), () => bthP(tags) + s + bthI(1, 99)])();
+  const cast = (a) => ({ DiskiDaily: a[0], ProfessorDiski: a[1], UncleBheki_Talks: a[2], MaMkhize_Diski: a[3], SkhokhoSports: a[4], KasiXI: a[5], TransferTsotsi: a[6], InsiderThabo: a[7], my_cousin_knows: a[8], SaltyDlamini: a[9], TheRatioKing: a[10], VuvuzelaVince: a[11] });
+  const common = ["My phone died at 78 minutes. This is how I find out the score.", "{lg}: where anything can happen and usually does.", "{c} fans, how are we feeling this morning? Be honest.", "Fantasy league update: I'm last. I will not be taking questions.", "Dear {c} board: sell the club or sell the strikers. Pick one. Love, the fans.", "Football without shouting at the referee is just walking.", "Every club's fans think they are the main character. (We are, though.)", "Someone explain the offside rule to my dad, please. He has been watching since 1994."];
+  BTH_PACKS.EG = {
+    first: ['Mohamed', 'Ahmed', 'Mahmoud', 'Mostafa', 'Omar', 'Ali', 'Hassan', 'Karim', 'Youssef', 'Tarek', 'Hossam', 'Amr', 'Khaled', 'Ibrahim', 'Sherif', 'Walid', 'Essam', 'Ramy', 'Adel', 'Hazem', 'Nour', 'Mariam', 'Salma', 'Farida', 'Hana', 'Aya', 'Dina', 'Nada', 'Rana', 'Yasmin', 'Abu Samir', 'Hamada', 'Shawky', 'Fathy', 'Gaber', 'Zizo', 'Kero', 'Bika', 'Sayed', 'Wesam'],
+    cast: cast([['Kora Youm', 'KoraYoum'], ['El Doctor Tactic', 'DoctorTactic'], ['Ammo Hamada', 'AmmoHamada_Talks'], ['Teta Nadia', 'TetaNadia_FC'], ['Ahlawy Corner', 'AhlawyCorner'], ['Raqam XI | stats', 'RaqamXI'], ['Safa2at Mercato', 'Mercato_Safa2at'], ['Masdar Khaas', 'MasdarKhaas'], ['ibn khali3 yaaref', 'ibn_khali3'], ['Zaalan Sayed', 'ZaalanSayed'], ['El Ratio Basha', 'RatioBasha'], ['Zamour Zizo', 'ZamourZizo']]),
+    life: common.concat(["Metro delayed on matchday. I now support whichever team is walking distance from the ahwa. #Cairo", "The taxi driver just told me he can manage better than any {lg} manager. Wallah, I believe him.", "Ahwa, shisha, the match on a small TV. Better than any stadium.", "Referees in the {lg}: conspiracy. Always. Ya man, always.", "Why is a ticket at the ground more than my rent? Why?", "Mum: 'Why are you shouting at the telly?' Me: 'Yalla, it can hear me.'", "Cairo derby week and nobody at work is speaking to anyone. Beautiful.", "Floodlights over the ground at night. Nothing else comes close, ya basha.", "Heat, traffic, 90 minutes of {c}. Egypt in one sentence.", "Koshary before the match is non-negotiable. Fight me."]),
+    date: { '01-07': "Merry Christmas to our Coptic football family. 🎄", '01-25': "Police Day holiday: quiet streets, loud football chat.", '04-25': "Sinai Liberation Day. A day for the whole nation. 🇪🇬", '05-01': "Labour Day: fixtures, ahwa and strong opinions.", '07-23': "Revolution Day. Let the football do the talking. 🇪🇬", '10-06': "Armed Forces Day. Salute to the nation, then back to the table. 🇪🇬", '12-31': "Last day of the year: new season in our hearts. Kol sana wenta tayeb! 🎆" },
+    loc: mkLoc({ hay: 'Ya salam', suka: 'Yalla, bye.', eish: 'Ya rab', ayoba: 'Allahu akbar!', nat: 'Egyptian', mnt: 'habibi', bra: 'ya basha', taxi: 'taxi driver', kb: 'Hara born', kf: 'Hara football', kasi: 'hara', sharp: 'tamam', price: 'EGP 400', ls: 'the power cut', sho: 'wallah', fd: 'Revolution Day' }),
+    handle: mkHandle(['Ahlawy', 'Zamalkawy', 'Masrawy', 'Kora', 'Basha', 'Sa3idi'], 'Ultras_')
+  };
+  BTH_PACKS.MA = {
+    first: ['Mohamed', 'Youssef', 'Ayoub', 'Hamza', 'Anas', 'Yassine', 'Amine', 'Reda', 'Soufiane', 'Hicham', 'Karim', 'Adil', 'Mehdi', 'Othmane', 'Ilyas', 'Zakaria', 'Brahim', 'Said', 'Rachid', 'Abdelilah', 'Salma', 'Imane', 'Sara', 'Khadija', 'Fatima', 'Meryem', 'Nadia', 'Hajar', 'Aya', 'Zineb', 'Hajj Driss', 'Moha', 'Si Ahmed', 'Bouchaib', 'Lahcen', 'Hmad'],
+    cast: cast([['Kora Dima', 'KoraDima'], ['Doctor Taktik', 'DoctorTaktik'], ['Ammi Driss', 'AmmiDriss_Talks'], ['Lalla Fatima', 'LallaFatima_FC'], ['Curva Corner', 'CurvaCorner'], ['Ar9am XI | stats', 'Ar9amXI'], ['Mercato Moha', 'MercatoMoha'], ['Source Fiable', 'SourceFiable_MA'], ['ben 3ammi kay3ref', 'ben3ammi_kay3ref'], ['Mrayer Hmad', 'MrayerHmad'], ['Ratio Si Ahmed', 'RatioSiAhmed'], ['Zmar Bouchaib', 'ZmarBouchaib']]),
+    life: common.concat(["Petit taxi driver just told me he could coach better than any {lg} manager. Wallah, I believe him.", "Mint tea, the match, a little radio in the corner. Perfect afternoon unless {c} are playing.", "Referees in the {lg}: a conspiracy. Always. Safi, I said it.", "Why is a ticket at the stadium so expensive? Hshouma.", "Derby week and nobody at work is speaking to anyone. Zwin.", "Under the lights at the complex, the curva singing. Nothing else comes close.", "Tbarkallah on the young striker, now keep him fit please.", "Couscous Friday, football Saturday. Life is good.", "Mum: 'Why are you shouting at the telly?' Me: 'Because it can hear me, wakha?'", "{c} fans: if we lose today the whole city is cancelled. Dima Maghrib!"]),
+    date: { '01-11': "Independence Manifesto Day. 🇲🇦 Proud of our country, proud of our football.", '01-14': "Happy Amazigh New Year, football family. Asegwas ameggaz! 🎆", '05-01': "Labour Day: fixtures, mint tea and strong opinions.", '07-30': "Throne Day. 🇲🇦 Long live the kingdom, long live the league.", '08-20': "Revolution of the King and the People day. 🇲🇦", '11-06': "Green March anniversary. 🇲🇦", '11-18': "Independence Day. 🇲🇦 Dima Maghrib!" },
+    loc: mkLoc({ hay: 'Wallah', suka: 'Safi, bslama.', eish: 'Ya lateef', ayoba: 'Dima Maghrib!', nat: 'Moroccan', mnt: 'habibi', bra: 'khouya', taxi: 'petit taxi driver', kb: 'Derb born', kf: 'Derb football', kasi: 'derb', sharp: 'safi', price: '40 MAD', ls: 'the strike', sho: 'wakha', fd: 'Independence Day' }),
+    handle: mkHandle(['Raja', 'Wydad', 'Maghrebi', 'Kora', 'Curva', 'Ultras'], 'Ultras_')
+  };
+  BTH_PACKS.DZ = {
+    first: ['Mohamed', 'Amine', 'Yacine', 'Riyad', 'Islam', 'Sofiane', 'Karim', 'Walid', 'Nabil', 'Samir', 'Farid', 'Rafik', 'Hakim', 'Fares', 'Ilyes', 'Mourad', 'Slimane', 'Bilal', 'Djamel', 'Anis', 'Lina', 'Amel', 'Sara', 'Yasmine', 'Meriem', 'Nesrine', 'Imene', 'Lydia', 'Katia', 'Thinhinane', 'Hadj', 'Rabah', 'Cheikh', 'Madjid', 'Salah', 'Kamel'],
+    cast: cast([['Kora Dzayer', 'KoraDzayer'], ['Docteur Tactique', 'DocteurTactique'], ['Hadj Rabah', 'HadjRabah_Talks'], ['Mima Fatiha', 'MimaFatiha_FC'], ['Les Ultras Corner', 'UltrasCorner_DZ'], ['Les Chiffres XI', 'ChiffresXI'], ['Mercato Madjid', 'MercatoMadjid'], ['Source Sure', 'SourceSure_DZ'], ['wlad 3ami y3arf', 'wlad3ami_y3arf'], ['Zaafane Kamel', 'ZaafaneKamel'], ['Ratio Cheikh', 'RatioCheikh'], ['Zorna Salah', 'ZornaSalah']]),
+    life: common.concat(["Taxi driver just told me he could coach better than any {lg} manager. Wallah, I believe him.", "Coffee, the match, the whole street in front of one TV. Perfect afternoon unless {c} are playing.", "Referees in the {lg}: always a conspiracy. Yekhi, always.", "Why is a ticket at the stadium so expensive? Hchouma.", "Derby week and nobody at work is speaking to anyone. Magnifique.", "Floodlights at the ground and the whole tribune singing. Nothing else comes close.", "Mum: 'Why are you shouting at the telly?' Me: 'Because it can hear me, ya khouya.'", "Sunday couscous, then the match. That is the plan.", "The Fennecs would sort this out in 90 minutes. One, two, three, viva l'Algerie!", "{c} fans: if we lose today the whole city is cancelled."]),
+    date: { '01-12': "Happy Yennayer, football family. Asegwas ameggaz! 🎆", '05-01': "Labour Day: fixtures, coffee and strong opinions.", '07-05': "Independence Day. 🇩🇿 One, two, three, viva l'Algerie!", '11-01': "Revolution Day. 🇩🇿 Remember, then play.", '12-31': "Last day of the year: new season in our hearts. Saha aydkoum! 🎆" },
+    loc: mkLoc({ hay: 'Wallah', suka: 'Yalla, saha.', eish: 'Ya latif', ayoba: 'One, two, three, viva l\'Algerie!', nat: 'Algerian', mnt: 'habibi', bra: 'khouya', taxi: 'taxi driver', kb: 'Houma born', kf: 'Houma football', kasi: 'houma', sharp: 'saha', price: '600 DZD', ls: 'the power cut', sho: 'wallah', fd: 'Independence Day' }),
+    handle: mkHandle(['Mouloudia', 'Usma', 'Kabyle', 'Dzayri', 'Ultras', 'Fennec'], 'Ultras_')
+  };
+})();
 function bthPk() { return (typeof CUR_CC !== 'undefined' && BTH_PACKS[CUR_CC]) || null; }
 function bthIsEN() { return !!bthPk(); }
 function bthLoc(s) { const pk = bthPk(); if (!pk || typeof s !== 'string') return s; for (const [a, b] of pk.loc) s = s.replace(a, b); return s; }
@@ -5168,6 +5203,7 @@ bthDates = function (g) {
   }
   function showPop(it) {
     if (it.type === 'comp') { runSteps(compSteps(it.c), null); return; }
+    if (it.type === 'retire') { try { window.retireCard(it); } catch (e) { console.error('retireCard', e); } return; }
     if (it.type === 'clause') {
       const f = findPlayer(G, it.pid), buyer = G.teams[it.buyer]; if (!f || !f.p || !buyer) return;
       const p = f.p;
@@ -5540,4 +5576,158 @@ h2{font:800 15px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;
   };
   const rd = window.render;
   window.render = function () { const r = rd.apply(this, arguments); try { if (ended()) { if (!document.getElementById('cnt100') && !window.__cntShown) { window.__cntShown = 1; runCutscene(true); } } else trigger(); } catch (e) { console.error(e); } return r; };
+})();
+
+/* ============================================================
+   ROUND 6: retirement pop-ups, richer rating-gain cards, and individual awards drawn like trophies
+   ============================================================ */
+(function () {
+  const star = (cx, cy, R, fill, op) => { const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? R * 0.42 : R, a = -Math.PI / 2 + i * Math.PI / 5; pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); } return `<polygon points="${pts.join(' ')}" fill="${fill}" opacity="${op == null ? 1 : op}"/>`; };
+  const HL2 = '<path d="M32 30c1 12 5 22 12 30" stroke="#fff" opacity=".32" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  TROPHY_SVG.boot = '<rect x="22" y="100" width="56" height="8" rx="2" fill="url(#tg@)"/><rect x="42" y="90" width="16" height="11" fill="url(#tg@)" opacity=".85"/><path d="M16 80c0-6 3-9 8-10l12-3c6-1.5 8-5 8-11V20c0-5 3-8 8-8h6c4 0 6 3 6 8v26c0 8 6 12 14 15l8 3c5 2 6 5 6 9v3c0 3-2 5-5 5H21c-3 0-5-2-5-5z" fill="url(#tg@)"/><path d="M52 24l12 6M52 33l12 6M52 42l12 6" stroke="#000" opacity=".22" stroke-width="2.4" stroke-linecap="round"/><path d="M20 83h60" stroke="#000" opacity=".25" stroke-width="2"/>' + [24, 36, 48, 60, 72].map(x => `<rect x="${x}" y="84" width="5" height="5" rx="1" fill="#000" opacity=".3"/>`).join('') + HL2;
+  TROPHY_SVG.ball = '<rect x="28" y="100" width="44" height="8" rx="2" fill="url(#tg@)"/><path d="M40 100l3-14h14l3 14z" fill="url(#tg@)"/><circle cx="50" cy="52" r="32" fill="url(#tg@)"/><path d="M50 34l11 8-4 13H43l-4-13z" fill="#000" opacity=".28"/><path d="M50 34V22M61 42l12-4M57 55l8 10M43 55l-8 10M39 42l-12-4" stroke="#000" opacity=".25" stroke-width="2.2" fill="none"/>' + HL2;
+  TROPHY_SVG.rising = '<rect x="30" y="100" width="40" height="8" rx="2" fill="url(#tg@)"/><path d="M44 100l2-12h8l2 12z" fill="url(#tg@)"/><path d="M50 8l30 30-30 48L20 38z" fill="url(#tg@)"/><path d="M20 38h60M50 8L38 38l12 48 12-48z" stroke="#000" opacity=".2" fill="none" stroke-width="1.6"/>' + star(50, 40, 12, '#fff', .75) + '<path d="M34 30c2 6 5 10 9 13" stroke="#fff" opacity=".35" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  TROPHY_SVG.medal = '<path d="M28 4h15l8 34-13 6z" fill="#b3202a"/><path d="M72 4H57l-8 34 13 6z" fill="#e0353f"/><circle cx="50" cy="70" r="30" fill="url(#tg@)"/><circle cx="50" cy="70" r="23" fill="none" stroke="#000" opacity=".25" stroke-width="2"/><text x="50" y="80" font-size="26" font-weight="900" text-anchor="middle" fill="#000" opacity=".4" font-family="Arial,sans-serif">XI</text>' + star(50, 53, 6, '#fff', .8) + '<path d="M30 58c3-8 10-14 18-16" stroke="#fff" opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  TROPHY_SVG.wpl = '<rect x="26" y="100" width="48" height="8" rx="2" fill="url(#tg@)"/><path d="M40 100l3-16h14l3 16z" fill="url(#tg@)"/><path d="M20 86C6 70 6 42 22 26" fill="none" stroke="url(#tg@)" stroke-width="5" stroke-linecap="round"/><path d="M80 86c14-16 14-44-2-60" fill="none" stroke="url(#tg@)" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="54" r="28" fill="url(#tg@)"/><path d="M50 38l10 7-4 12H44l-4-12z" fill="#000" opacity=".26"/><path d="M36 14l7 9 7-13 7 13 7-9-3 15H39z" fill="url(#tg@)"/>' + star(50, 70, 5, '#fff', .7) + HL2;
+  TROPHY_SVG.mgr = '<rect x="26" y="100" width="48" height="8" rx="2" fill="url(#tg@)"/><path d="M36 100l3-62h22l3 62z" fill="url(#tg@)"/><path d="M39 38l11-26 11 26z" fill="url(#tg@)"/><path d="M44 52h12M43 64h14M42 76h16" stroke="#000" opacity=".24" stroke-width="2.4" stroke-linecap="round"/>' + star(50, 28, 7, '#fff', .85) + '<path d="M42 44c0 14 2 28 4 42" stroke="#fff" opacity=".3" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const awKind = (label) => {
+    label = String(label || '');
+    if (/golden boot/i.test(label)) return { type: 'boot', metal: 'G' };
+    if (/best player in the world/i.test(label)) return { type: 'wpl', metal: 'P' };
+    if (/young/i.test(label)) return { type: 'rising', metal: 'S' };
+    if (/team of the/i.test(label)) return { type: 'medal', metal: 'B' };
+    if (/manager of the year/i.test(label)) return { type: 'mgr', metal: 'P' };
+    if (/manager/i.test(label)) return { type: 'mgr', metal: 'G' };
+    if (/tournament/i.test(label)) return { type: 'ball', metal: 'S' };
+    return { type: 'ball', metal: 'G' };
+  };
+  const awSvg = (k, cls) => `<svg class="awSv ${cls || ''}" viewBox="0 0 100 112" aria-hidden="true">${TROPHY_SVG[k.type].replace(/@/g, k.metal)}</svg>`;
+  window.awKind = awKind; window.awSvg = awSvg;
+  if (!document.getElementById('awDefs')) {
+    const d = document.createElement('div'); d.id = 'awDefs'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    d.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><linearGradient id="tgG" x1="0" x2="1"><stop offset="0" stop-color="#b8861b"/><stop offset=".35" stop-color="#ffe08a"/><stop offset=".62" stop-color="#e8a812"/><stop offset="1" stop-color="#8a5f10"/></linearGradient><linearGradient id="tgS" x1="0" x2="1"><stop offset="0" stop-color="#7c8592"/><stop offset=".35" stop-color="#f1f4f8"/><stop offset=".62" stop-color="#aab3bf"/><stop offset="1" stop-color="#626b77"/></linearGradient><linearGradient id="tgB" x1="0" x2="1"><stop offset="0" stop-color="#7a4520"/><stop offset=".35" stop-color="#e8aa70"/><stop offset=".62" stop-color="#b06a34"/><stop offset="1" stop-color="#5a3213"/></linearGradient><linearGradient id="tgP" x1="0" x2="1"><stop offset="0" stop-color="#4f5861"/><stop offset=".35" stop-color="#b4bcc5"/><stop offset=".62" stop-color="#7d8791"/><stop offset="1" stop-color="#3f464e"/></linearGradient></defs></svg>';
+    document.body.appendChild(d);
+  }
+  if (!document.getElementById('mmR6css')) {
+    const st = document.createElement('style'); st.id = 'mmR6css';
+    st.textContent = `
+.awShelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;padding:12px;perspective:760px}
+.awT{position:relative;text-align:center;padding:10px 6px 12px;border-radius:12px;background:radial-gradient(120% 90% at 50% 0%,rgba(242,185,40,.16),rgba(20,25,32,.9) 62%),linear-gradient(160deg,#1d242d,#11161c);border:1px solid #2c343d;box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 -22px 30px -24px rgba(242,185,40,.35);overflow:hidden;transform-style:preserve-3d;transition:transform .25s,border-color .25s}
+.awT:hover{transform:translateY(-3px) rotateX(4deg);border-color:#f2b928}
+.awT::after{content:"";position:absolute;left:-70%;top:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,236,160,.18),transparent);animation:awTShine 5s ease-in-out infinite}
+.awT:nth-child(2n)::after{animation-delay:-1.7s}.awT:nth-child(3n)::after{animation-delay:-3.1s}
+@keyframes awTShine{0%,55%{left:-70%}100%{left:130%}}
+.awT .awStage3{height:98px;display:grid;place-items:center;perspective:420px}
+.awSv{width:72px;height:82px;transform-origin:50% 62%;animation:tSway 7s ease-in-out infinite,tGlint 3.6s ease-in-out infinite;overflow:visible}
+.awT:nth-child(2n) .awSv{animation-delay:-2.2s,-1.1s}.awT:nth-child(3n) .awSv{animation-delay:-4.1s,-2.4s}
+.awT b{display:block;margin-top:4px;font:700 12.5px/1.15 var(--head);letter-spacing:.02em;color:#fff}
+.awT small{display:block;margin-top:3px;color:#9aa3ad;font-size:11px;line-height:1.25}
+.awT .awX{position:absolute;top:6px;right:8px;font:800 11px var(--head);color:#f2b928}
+.awSpinTop{height:104px;display:grid;place-items:center;perspective:480px;margin:-2px 0 2px}
+.awSpinTop .awSv,.awSpinTop .tsvg{width:80px;height:90px;animation:tSway 6s ease-in-out infinite,tGlint 3s ease-in-out infinite}
+/* rating-gain cards */
+#rcards{perspective:1000px}
+.rcard.rcx{width:172px;padding:11px 11px 15px;animation-fill-mode:backwards;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out;box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08) inset,0 0 38px var(--band)}
+.rcx .rcx-crest{position:absolute;right:-26px;bottom:-18px;opacity:.13;transform:rotate(-12deg);pointer-events:none;z-index:0}
+.rcx .rcx-foil{position:absolute;inset:0;z-index:3;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at var(--mx,28%) var(--my,16%),rgba(255,255,255,.34),transparent 46%),linear-gradient(115deg,transparent 28%,rgba(255,255,255,.1) 42%,rgba(120,200,255,.16) 50%,rgba(255,180,120,.13) 58%,transparent 72%)}
+.rcx.rt-elite::before{background:linear-gradient(140deg,#7ff0ff,#b58cff 35%,#ffd36b 65%,#7ff0ff);animation:rcxHue 4s linear infinite}
+.rcx.rt-gold::before{background:linear-gradient(140deg,#f7e08a,#c9962b 40%,#fff2b0 70%,#f7e08a)}
+.rcx.rt-silver::before{background:linear-gradient(140deg,#f4f7fa,#8a95a3 40%,#e6ecf2 70%,#f4f7fa)}
+.rcx.rt-bronze::before{background:linear-gradient(140deg,#e7a56b,#a2612c 40%,#f0b98a 70%,#e7a56b)}
+@keyframes rcxHue{to{filter:hue-rotate(360deg)}}
+.rcx .rcx-face{position:relative;margin:6px 0 0;transform:translateZ(26px)}
+.rcx .rcx-ring{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,var(--band) 85%,transparent 100%);-webkit-mask:radial-gradient(circle,transparent 52px,#000 53px);mask:radial-gradient(circle,transparent 52px,#000 53px);animation:rcxSpin 2.6s linear infinite;opacity:.9}
+@keyframes rcxSpin{to{transform:rotate(360deg)}}
+.rcx .rc-rating{transform:translateZ(34px)}
+.rcx .rc-num{font-size:58px}
+.rcx .rcx-lbl{position:relative;z-index:2;font-size:9px;font-weight:800;letter-spacing:.3em;color:var(--band);opacity:.85;margin-top:1px}
+.rcx .rc-name{transform:translateZ(22px);font-size:16px}
+.rcx .rcx-meter{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:4px;margin:9px 2px 0;font-size:10px;font-weight:800}
+.rcx .rcx-meter i{flex:1;height:5px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden;position:relative}
+.rcx .rcx-meter i s{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#3ddc84,#f5c518)}
+.rcx .rcx-meter i em{position:absolute;top:0;bottom:0;background:#fff;opacity:.85;animation:rcxPulse 1.2s ease-in-out infinite}
+@keyframes rcxPulse{50%{opacity:.25}}
+.rcx .rcx-boost{position:relative;z-index:2;margin-top:7px;display:inline-block;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.05em;background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.45);color:#8fffc0}
+.rcx .rcx-p{position:absolute;left:50%;top:46%;width:5px;height:5px;margin:-2px;border-radius:50%;background:var(--band);box-shadow:0 0 8px var(--band);opacity:0;z-index:4;animation:rcxBurst .9s .55s ease-out both}
+@keyframes rcxBurst{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+@media (max-width:640px){.rcard.rcx{width:150px}.rcx .rc-num{font-size:48px}}
+@media (prefers-reduced-motion:reduce){.rcx .rcx-ring,.rcx .rcx-p,.awSv,.awT::after{animation:none!important}}`;
+    document.head.appendChild(st);
+  }
+
+  /* ---- individual awards as a trophy shelf ---- */
+  playerAwardsHTML = function (p) {
+    const list = playerAwards(p); if (!list.length) return '';
+    return `<div class="panel"><h3>Awards<span class="sub">${list.length} won</span></h3><div class="awShelf">${list.map(a => {
+      const k = awKind(a.label), when = a.label === 'Best Player in the World' ? a.season : seasonLabel(a.season), sub = (a.raw ? '' : esc(tierShortOf(a))) + (a.note ? (a.raw || !tierShortOf(a) ? '' : ' · ') + esc(a.note) : '');
+      return `<div class="awT"><span class="awX">${when}</span><div class="awStage3">${awSvg(k)}</div><b>${esc(a.label)}</b><small>${sub}</small></div>`;
+    }).join('')}</div></div>`;
+  };
+  mgrAwardsHTML = function (m) {
+    const list = (m && m.awards || []).slice().sort((a, b) => b.season - a.season); if (!list.length) return '';
+    return `<div class="panel"><h3>Awards<span class="sub">${list.length} won</span></h3><div class="awShelf">${list.map(a => {
+      const k = awKind(a.name), sub = a.club ? `${esc(a.club)}${a.pos ? ' · ' + ordinal(a.pos) + (a.expected ? ' (tipped ' + ordinal(a.expected) + ')' : '') : ''}` : '';
+      return `<div class="awT"><span class="awX">${seasonLabel(a.season)}</span><div class="awStage3">${awSvg(k)}</div><b>${esc(a.name)}</b><small>${sub}</small></div>`;
+    }).join('')}</div></div>`;
+  };
+  /* award and winner pop-ups gain a spinning trophy */
+  const dress = (sc) => {
+    const c = sc.querySelector && sc.querySelector('.aw3c'); if (!c || c.querySelector('.awSpinTop')) return;
+    const kick = (c.querySelector('.kick') || {}).textContent || '', ttl = (c.querySelector('.ttl') || {}).textContent || '', sub = (c.querySelector('.sub') || {}).textContent || '';
+    let svg = '';
+    if (/award won/i.test(kick)) svg = awSvg(awKind(ttl));
+    else if (/competition winners/i.test(kick)) { try { const k = trophyKind(ttl); if (k && TROPHY_SVG[k.type]) svg = `<svg class="tsvg" viewBox="0 0 100 112" aria-hidden="true">${TROPHY_SVG[k.type].replace(/@/g, k.metal)}</svg>`; } catch (e) { } }
+    if (!svg) return;
+    const kk = c.querySelector('.kick'); const d = document.createElement('div'); d.className = 'awSpinTop z2'; d.innerHTML = svg; kk.insertAdjacentElement('afterend', d);
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('awScrim')) dress(n); }))).observe(document.body, { childList: true });
+
+  /* ---- retirement pop-up ---- */
+  window.retireCard = function (it) {
+    const p = it.p, t = G.teams[it.club] || G.teams[G.myTeam], kit = (t && t.c1) || '#f2b928';
+    const face = faceSVG(p, 96, kit).replace('<svg', '<svg style="border-radius:50%;border:3px solid #9aa3ad;box-shadow:0 0 22px rgba(154,163,173,.5);filter:grayscale(.35)"');
+    const bits = [];
+    bits.push(`<b>${esc(p.name)}</b> has hung up the boots at ${p.age}.`);
+    bits.push(`${p.apps} career appearances, ${p.goals} goal${p.goals === 1 ? '' : 's'} and ${p.assists} assist${p.assists === 1 ? '' : 's'}${p.seasons > 1 ? ` over ${p.seasons} seasons` : ''}${p.years > 1 ? `, ${p.years} of them with ${esc(t.n)}` : ''}.`);
+    if (p.peak && p.peak >= 70) bits.push(`Peak rating: <b>${p.peak}</b>.`);
+    card3D({ kick: 'Hanging up the boots', title: `${p.name} retires`, sub: `${p.pos} · ${t.n} · ${seasonLabel(it.season)}`, team: t, done: () => { },
+      whoHTML: face + `<span class="crestBox">${crestHTML(t, 64)}</span>`, whoName: esc(p.name) + ' ' + flagSVG(p.nat, 16), msg: bits.join(' ') });
+  };
+
+  /* ---- rating-gain cards ---- */
+  const ATT = { PAC: 'Pace', SHO: 'Shooting', PAS: 'Passing', DRI: 'Dribbling', DEF: 'Defending', PHY: 'Physical', DIV: 'Diving', HAN: 'Handling', KIC: 'Kicking', REF: 'Reflexes', SPD: 'Speed', POS: 'Positioning' };
+  ratingCardHTML = function (it, t, i) {
+    const e = it.e, p = it.p, gain = e.to - e.from;
+    const tier = e.to >= 80 ? 'elite' : e.to >= 70 ? 'gold' : e.to >= 60 ? 'silver' : 'bronze';
+    const band = e.to >= 80 ? '#7ff0ff' : e.to >= 70 ? '#f5c518' : e.to >= 60 ? '#3ddc84' : e.to >= 50 ? '#f0b429' : '#e8845f';
+    const src = t.squad.includes(p) ? 'Training boost' : (t.youth || []).includes(p) ? 'Academy boost' : 'Dev. Centre boost';
+    const room = Math.max(e.to, p.pot), pct = Math.max(8, Math.min(100, Math.round(e.to / room * 100))), pf = Math.max(4, Math.round(e.from / room * 100));
+    const parts = String(p.name).split(' '), first = parts.length > 1 ? parts[0] : '', last = parts.length > 1 ? parts.slice(1).join(' ') : parts[0];
+    let boost = ''; try { const lb = attrLabels(p), tr = p.tr || [], mx = Math.max(0, ...tr); if (mx > 0) boost = `<div class="rcx-boost">▲ ${ATT[lb[tr.indexOf(mx)]] || lb[tr.indexOf(mx)]}</div>`; } catch (er) { }
+    const sparks = Array.from({ length: 10 }, (_, k) => { const a = k * 36 * Math.PI / 180, r = 62 + (k % 3) * 14; return `<i class="rcx-p" style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
+    return `<div class="rcard rcx rt-${tier}" style="--c1:${t.c1};--c2:${t.c2 || '#0b1020'};--band:${band};animation-delay:${(i * 0.14).toFixed(2)}s">
+      <span class="rcx-crest">${crestHTML(t, 130)}</span><span class="rc-glint"></span><span class="rcx-foil"></span><span class="rc-sp s1"></span><span class="rc-sp s2"></span><span class="rc-sp s3"></span>${sparks}
+      <div class="rc-ribbon">▲ ${src}</div>
+      <div class="rc-top"><span class="rc-pos">${esc(p.pos)}</span><span>${p.age}</span>${flagSVG(p.nat, 20)}</div>
+      <div class="rc-face rcx-face"><span class="rcx-ring"></span>${faceSVG(p, 92, t.c1)}</div>
+      <div class="rc-rating"><b class="rc-num" data-to="${e.to}">${e.from}</b><i class="rc-up">+${gain}</i></div>
+      <div class="rcx-lbl">OVERALL</div>
+      <div class="rc-name">${first ? `<small>${esc(first)}</small>` : ''}${esc(last)}</div>
+      <div class="rcx-meter"><span>${e.from}</span><i><s style="width:${pct}%"></s><em style="left:${pf}%;width:${Math.max(0, pct - pf)}%"></em></i><span>${p.pot}</span></div>
+      <div class="rc-pot">POTENTIAL <b class="potglow">${potTxt(p)}</b></div>${boost}
+      <span class="rc-timer"></span></div>`;
+  };
+  const _src = showRatingCards;
+  showRatingCards = function () {
+    const r = _src.apply(this, arguments);
+    try {
+      document.querySelectorAll('#rcards .rcx').forEach(c => {
+        if (c._tilt) return; c._tilt = 1;
+        const mv = ev => { const b = c.getBoundingClientRect(), q = ev.touches ? ev.touches[0] : ev, x = (q.clientX - b.left) / b.width, y = (q.clientY - b.top) / b.height; c.style.setProperty('--ry', ((x - .5) * 26).toFixed(1) + 'deg'); c.style.setProperty('--rx', ((.5 - y) * 20).toFixed(1) + 'deg'); c.style.setProperty('--mx', (x * 100).toFixed(0) + '%'); c.style.setProperty('--my', (y * 100).toFixed(0) + '%'); };
+        c.addEventListener('pointermove', mv); c.addEventListener('touchmove', mv, { passive: true });
+        c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
+      });
+    } catch (e) { }
+    return r;
+  };
 })();
