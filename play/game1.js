@@ -339,7 +339,7 @@ const PLAYER_PORTRAITS = {
 
 /* ---- portrait files: old ones are .jpg, new transparent ones are .webp and get recoloured per club ---- */
 const isPN = id => /^pn-/.test(id || '');
-const portraitSrc = id => 'players/' + id + (isPN(id) ? '.webp' : '.jpg');
+const portraitSrc = id => (isPN(id) ? 'faces/' + id + '.webp' : 'players/' + id + '.jpg');  /* new portraits live in faces/ (GitHub shows only 1000 files per folder) */
 const PN_CACHE = new Map(), PN_PEND = new Map();
 function pnShirtTint(data, w, h, rgb, opq) {
   /* shirt = near-white, low-saturation pixels connected to the bottom edge (teeth and eye-whites are not connected) */
@@ -388,8 +388,10 @@ const PORTRAIT_USE = {};
 function portraitFromGroup(group) {
   const arr = PLAYER_PORTRAITS[group];
   if (!arr || !arr.length) return null;
-  let min = Infinity; arr.forEach(id => { min = Math.min(min, PORTRAIT_USE[id] || 0); });
-  const id = pick(arr.filter(x => (PORTRAIT_USE[x] || 0) === min));
+  /* new-style portraits are favoured (about 4 in 5 picks) so they show up first; the old photos stay in the mix */
+  const npn = arr.filter(isPN), use = npn.length && Math.random() < 0.8 ? npn : arr;
+  let min = Infinity; use.forEach(id => { min = Math.min(min, PORTRAIT_USE[id] || 0); });
+  const id = pick(use.filter(x => (PORTRAIT_USE[x] || 0) === min));
   PORTRAIT_USE[id] = (PORTRAIT_USE[id] || 0) + 1;
   return id;
 }
