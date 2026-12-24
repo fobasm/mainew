@@ -11,7 +11,7 @@ function beginLiveMatch(ctx, m, kind, tier) {
   G.liveView = '3d';   /* 3D-only: the 2D view is not offered in this build */
   if (tab !== 'match') { tab = 'match'; document.querySelectorAll('.view').forEach(v => v.classList.remove('on')); const av = $('#v-match'); if (av) av.classList.add('on'); }
   playSound('whistle');
-  if (bgMusic) bgMusic.volume = 0.05;
+  try { musicFade(0.05 * musicVol, 1500); } catch (x) { if (bgMusic) bgMusic.volume = 0.05; }
   const mySide = m.h === G.myTeam ? 'h' : 'a';
   const oppPool = MANAGER_AVATARS.filter(a => a !== G.manager.avatar);
   const oppAvatar = oppPool[Math.floor(rnd() * oppPool.length)] || MANAGER_AVATARS[0];
@@ -70,9 +70,9 @@ function renderLive() {
   v.innerHTML = `<div class="livewrap">
     <div class="livemain">
       <div class="livebar">
-        <div class="nm">${crestHTML(H, 24)} ${esc(H.s)}</div>
+        <div class="nm">${crestHTML(H, 28)} <span class="tn">${esc(H.n)}</span></div>
         <div class="sc"><span id="liveScore">0–0</span><span class="clock" id="liveClock">Kick-off</span></div>
-        <div class="nm a">${esc(A.s)} ${crestHTML(A, 24)}</div>
+        <div class="nm a"><span class="tn">${esc(A.n)}</span> ${crestHTML(A, 28)}</div>
       </div>
       <div class="liveMgrBar">
         <div class="liveMgr liveMgr-h">${avatarSVG(homeMgr.av, 22)}<span>${esc(homeMgr.nm)}</span></div>
@@ -207,10 +207,32 @@ function pushTick(e) {
   t.insertBefore(row, t.firstChild);
 }
 
-function stopExtra(ls) {   const base = ls.half === 1 ? 45 : 92;   if (ls.minute < base) return 0;   if (ls.stopAdd == null || ls.stopHalf !== ls.half) {     const lo = ls.half === 1 ? 0 : 46, hi = ls.half === 1 ? 45 : 92;     const n = ls.ctx.ev.filter(e => e.min >= lo && e.min <= hi && e.type !== 'goal').length;     ls.stopAdd = Math.max(ls.half === 1 ? 1 : 0, Math.min(ls.half === 1 ? 4 : 3, Math.round(n * 0.6)));     ls.stopHalf = ls.half;   }   return ls.stopAdd; } function liveSchedule() {
+function stopExtra(ls) {   const base = ls.half === 1 ? 45 : 92;   if (ls.minute < base) return 0;   if (ls.stopAdd == null || ls.stopHalf !== ls.half) {     const lo = ls.half === 1 ? 0 : 46, hi = ls.half === 1 ? 45 : 92;     const n = ls.ctx.ev.filter(e => e.min >= lo && e.min <= hi && e.type !== 'goal').length;     ls.stopAdd = Math.max(ls.half === 1 ? 1 : 0, Math.min(ls.half === 1 ? 4 : 3, Math.round(n * 0.6)));     ls.stopHalf = ls.half;   }   return ls.stopAdd; } /* ---- HIGHLIGHTS: quiet spells are skipped quickly and only the key moments are shown (goals, cards, injuries, free kicks, penalties, corners) ---- */
+const HL_MODE = true;
+function hlNextKey(ls) {
+  let nk = 1e9;
+  ls.ctx.ev.forEach(e => { if (!e._shown && (e.type === 'goal' || e.type === 'card' || e.type === 'inj' || e.type === 'injury') && e.min < nk) nk = e.min; });
+  return nk;
+}
+function hlSpKey(sp, now) { return !!(sp && now < sp.until + 600 && sp.type !== 'throwin' && sp.type !== 'kickoff' && sp.type !== 'corner'); }
+function hlQuiet(ls, now) {
+  if (!HL_MODE || !ls || !ls.started || ls.ft || ls.paused || ls.replay) return false;
+  if (hlSpKey(ls.sp, now)) return false;
+  if (ls.flash && now - ls.flash.t0 < 6000) return false;
+  if (ls.goalAt && now - ls.goalAt < 9000) return false;
+  if (ls.saveAt && now - ls.saveAt < 2500) return false;
+  return hlNextKey(ls) > ls.minute + 2;
+}
+function hlDelay(ls) {
+  const base = 6520 / ls.speed, now = performance.now();
+  if (!HL_MODE || !ls.started) return base;
+  if (hlSpKey(ls.sp, now)) return Math.max(base, ls.sp.until + 900 - now);
+  return hlQuiet(ls, now) ? Math.min(base, 330 / Math.sqrt(ls.speed)) : base;
+}
+function liveSchedule() {
   const ls = liveState;
   clearTimeout(ls.timer);
-  ls.timer = setTimeout(liveTick, 6520 / ls.speed);
+  ls.timer = setTimeout(liveTick, hlDelay(ls));
 }
 
 function pushSetPieceTick(label) {
@@ -286,6 +308,7 @@ function liveTick() {
   }
   try {
     ls.minute++;
+    try { crowdMood(); } catch (x) { }
     if (!ls.bs && (!ls.ballHoldUntil || performance.now() > ls.ballHoldUntil)) {
       const s = ls.ctx.sh.att - ls.ctx.sa.att;
       const bias = clamp(s * 0.4, -5, 5);
@@ -306,6 +329,7 @@ function liveTick() {
           if (priorYellow) { e.card = 'red'; e.secondYellow = true; }
         }
         e._shown = true; pushTick(e);
+        if (e.type !== 'goal') { try { evSound(e.type === 'card' ? 'card' : e.type); } catch (x) { } }
         if (e.type === 'card') {
           liveBanner((e.card === 'red' ? '🟥 ' : '🟨 ') + e.sName + (e.card === 'red' ? ' sent off' : ' booked'));
           clearTimeout(ls.flashT);
@@ -319,9 +343,9 @@ function liveTick() {
           ls.ball.tx = netX; ls.ball.ty = netY;
           ls.ballX = netX; ls.ballY = netY;
           ls.ballHoldUntil = performance.now() + 1800;
-          crowdRoar();
+          if (e.side === ls.mySide) crowdRoar(); else crowdHush();
           shoutGoal();
-          ls.sp = { type: 'goal', side: e.side, left: e.side === 'h' ? 98 : 2, top: 50, until: performance.now() + 4200 / Math.sqrt(ls.speed || 1), t0: performance.now(), miss: null, gEv: e };           if (!ls.goalAt || performance.now() - ls.goalAt > 3000) { ls.goalAt = performance.now(); ls.goalSide = e.side; }
+          ls.sp = { type: 'goal', side: e.side, left: e.side === 'h' ? 98 : 2, top: 50, until: performance.now() + 6200 / Math.pow(ls.speed || 1, 0.4), t0: performance.now(), miss: null, gEv: e };           if (!ls.goalAt || performance.now() - ls.goalAt > 3000) { ls.goalAt = performance.now(); ls.goalSide = e.side; }
         }
         if (e.type === 'injury') {
           const xi = e.side === 'h' ? ls.ctx.xiH : ls.ctx.xiA;
@@ -353,8 +377,9 @@ bsLook(ls);
     if (ls.minute === 70 && ls.half === 2 && !ls.aiMentDone) { ls.aiMentDone = true; const ai = ls.mySide === 'h' ? 'a' : 'h', lead = ai === 'h' ? ls.ctx.hg - ls.ctx.ag : ls.ctx.ag - ls.ctx.hg; if (lead !== 0) { ls.ctx.ment = ls.ctx.ment || { h: 0, a: 0 }; ls.ctx.ment[ai] = lead < 0 ? 1 : -1; rerollRemainder(ls); } }     const endAt = (ls.half === 1 ? 45 : 92) + stopExtra(ls);
     if (ls.minute >= endAt) {
       ls.timer = null;
+      try { uiSound('whistle2'); } catch (x) { }
       if (ls.half === 1) { ls.started = false; updateLiveScore(); liveBanner('Half-time'); liveControls(); halfTime(); }
-      else { ls.ft = true; liveBanner('Full time'); liveControls(); }
+      else { ls.ft = true; try { fadeOutCrowd(); } catch (x) { } liveBanner('Full time'); liveControls(); }
       return;
     }
     liveSchedule();
@@ -454,8 +479,9 @@ function endLive() {
   const ls = liveState;
   setLiveFullscreen(false);
   stopCrowd();
-  if (bgMusic) bgMusic.volume = 0.25;
+  try { musicFade(0.25 * musicVol, 2000); } catch (x) { if (bgMusic) bgMusic.volume = 0.25; }
   finishMatch(G, ls.ctx);
+  try { fullTimeSting(ls.mySide === 'h' ? ls.ctx.hg : ls.ctx.ag, ls.mySide === 'h' ? ls.ctx.ag : ls.ctx.hg); } catch (x) { }
   if (ls.kind === 'cup') {
     let pens = null, winner;
     if (ls.ctx.hg === ls.ctx.ag) {
