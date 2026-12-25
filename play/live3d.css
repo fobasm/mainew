@@ -195,3 +195,9 @@
 
 /* 3D tells the story itself: no 2D banners or spotlight cards on top of it */
 #liveBanner,#liveSpot,#livePcard{display:none!important}
+
+
+/* r22: scoreboard now lives inside the 3D canvas; hide the page one, and move the camera buttons to the bottom-right so nothing overlaps */
+#app .livebar,#app .liveMgrBar{display:none!important}
+.cam3d{top:auto!important;bottom:6px!important;right:6px!important;max-width:46%!important}
+.live3dwrap.fs .cam3d{top:auto!important;bottom:12px!important;right:12px!important;max-width:44%!important}
