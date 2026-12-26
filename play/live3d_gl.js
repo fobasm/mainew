@@ -59,7 +59,7 @@
     if (!gl) { gl = document.createElement('canvas'); gl.id = 'live3dGl'; gl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit'; wrap.insertBefore(gl, cv); }
     cv.style.position = 'absolute'; cv.style.inset = '0'; cv.style.zIndex = '1'; cv.style.background = 'transparent';
     var r = new T.WebGLRenderer({ canvas: gl, antialias: !mobQ(), alpha: false, powerPreference: 'high-performance' });
-    r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.96;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.debug.onShaderError = function (g, pr, vs, fs) { try { console.error('GL3 shader: ' + g.getProgramInfoLog(pr).slice(0, 600) + ' VS:' + g.getShaderInfoLog(vs).slice(0, 600)); } catch (e) { } };
     var mob = false; try { mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches); } catch (e) { }
@@ -119,8 +119,8 @@
     var cam = new T.PerspectiveCamera(40, 16 / 9, 0.3, 700); R.cam = cam;
 
     /* lights */
-    scene.add(new T.HemisphereLight('#bcd0ff', '#1d3a24', 0.85));
-    var sun = new T.DirectionalLight('#fff4e0', 2.1); sun.position.set(30, 70, 40); sun.castShadow = !R.mob; sun.shadow.mapSize.set(1536, 1536);
+    scene.add(new T.HemisphereLight('#bcd0ff', '#1d3a24', 0.68));
+    var sun = new T.DirectionalLight('#fff1d6', 2.2); sun.position.set(30, 70, 40); sun.castShadow = !R.mob; sun.shadow.mapSize.set(1536, 1536);
     var sc = sun.shadow.camera; sc.left = -42; sc.right = 42; sc.top = 36; sc.bottom = -36; sc.near = 10; sc.far = 200; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     scene.add(sun); scene.add(sun.target); R.sun = sun;
     var fill = new T.DirectionalLight('#9fb8ff', 0.5); fill.position.set(-40, 40, -30); scene.add(fill);
