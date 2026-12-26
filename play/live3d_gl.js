@@ -33,7 +33,11 @@
     try {
       var c = document.createElement('canvas'); var ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
       if (!ok) { GL3.why = 'WebGL not available'; GL3.state = 'off'; return; }
-      import(BASE + 'three.module.min.js' + (VER ? '?v=' + VER : '')).then(function (m) { T = m; GL3.state = 'on'; }).catch(function (e) { fail(e); });
+      var urls = [BASE + 'three.module.min.js' + (VER ? '?v=' + VER : ''), 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js', 'https://unpkg.com/three@0.160.0/build/three.module.min.js'];
+      (function next(i, last) {
+        if (i >= urls.length) { fail(last || 'library not found'); return; }
+        import(urls[i]).then(function (m) { if (!m || !m.WebGLRenderer) throw new Error('bad library'); T = m; GL3.state = 'on'; GL3.src = i === 0 ? 'local' : 'cdn'; }).catch(function (e) { next(i + 1, e); });
+      })(0);
     } catch (e) { fail(e); }
   }
 
@@ -271,7 +275,7 @@
 
   function figureFor(o) {
     var k = o.key, F = R.people[k];
-    var sig = [o.kit && o.kit.shirt, o.kit && o.kit.shorts, o.skin, o.hair, o.hairStyle, o.num, o.beard ? 1 : 0, o.boot, o.kit && o.kit.alt, o.kit && o.kit.pat].join('|');
+    var sig = [o.kit && o.kit.shirt, o.kit && o.kit.shorts, o.skin, o.hair, o.hairStyle, o.num, o.p && o.p.id, o.beard ? 1 : 0, o.boot, o.kit && o.kit.alt, o.kit && o.kit.pat].join('|');
     if (F && F.sig !== sig) { R.scene.remove(F.g); F = null; }
     if (!F) { F = R.people[k] = makeFigure(o); F.sig = sig; }
     return F;
@@ -282,17 +286,21 @@
     var st = F.st, S = F.S;
     /* ground speed from the eased positions */
     var dx = o.x - st.x, dz = o.z - st.z, dist = Math.hypot(dx, dz); if (dist > 6) { st.x = o.x; st.z = o.z; dist = 0; dx = dz = 0; }
-    var sp = dt > 0 ? dist / dt : 0; st.sp += (sp - st.sp) * Math.min(1, dt * 7); var v = Math.min(1, st.sp / 7.2);
+    var sp = dt > 0 ? dist / dt : 0; var spPrev = st.sp; st.sp += (sp - st.sp) * Math.min(1, dt * 7); var v = Math.min(1, st.sp / 7.2);
+    if (F.vr === undefined) { var hh = 0; for (var q = 0; q < o.key.length; q++) hh = (hh * 31 + o.key.charCodeAt(q)) % 997; F.vr = (hh % 100) / 100; F.vr2 = ((hh * 7) % 100) / 100; }
+    var acc = dt > 0 ? (st.sp - spPrev) / dt : 0; st.ac = (st.ac || 0) + (acc - (st.ac || 0)) * Math.min(1, dt * 4);
     if (dist > 0.0004) st.ph += dist * 2.05; /* ~3.1 m per stride cycle */
     /* heading */
     var tgt = null;
     if (st.sp > 1.1) tgt = Math.atan2(dx, -dz); else if (ball) tgt = Math.atan2(ball.x - o.x, -(ball.z - o.z));
     if (o.key[0] === 'l') tgt = (o.z < 34) ? Math.PI : 0;
-    if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); st.hd += d * Math.min(1, dt * (st.sp > 1.1 ? 8 : 3.5)); }
+    var turn = 0;
+    if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); var stp = d * Math.min(1, dt * (st.sp > 1.1 ? 7 : 3.2)); st.hd += stp; turn = dt > 0 ? stp / dt : 0; }
+    st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
     st.x = o.x; st.z = o.z;
     var ps = (o.pose || '').split(':'), pz = ps[0], pr = ps.length > 1 ? +ps[1] : 0.5;
     if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var ge = ls.sp.gEv, vv = (ge.scorer + ge.min) % 5; pz = v > 0.35 ? 'plane' : (vv === 0 ? 'kneel' : vv === 2 ? 'slide' : 'cheer'); }
-    var ph = st.ph, A = 0.95 * v, run = v > 0.04;
+    var ph = st.ph, A = (0.88 + 0.14 * F.vr) * 0.95 * v, run = v > 0.04;
     var legs = [], arms = [];
     [0, 1].forEach(function (k) {
       var i = k ? 1 : -1, phi = ph + (i > 0 ? 0 : Math.PI);
@@ -305,7 +313,7 @@
       if (pz === 'down') { hipA = 0.5 * i + 0.3; knee = 0.9 + 0.3 * i; }
       if (pz === 'dive') { hipA = 0.35 * i; knee = 0.5 + 0.4 * i; }
       legs.push({ h: hipA, k: knee, a: ank });
-      var sw = -Math.sin(phi) * 0.85 * v, el = 0.35 + 0.85 * v, sd = i * (0.1 + 0.1 * (1 - v)), up = 0;
+      var sw = -Math.sin(phi) * (0.7 + 0.3 * F.vr2) * 0.85 * v, el = 0.35 + 0.85 * v, sd = i * (0.1 + 0.1 * (1 - v)), up = 0;
       if (pz === 'cheer' || pz === 'kneel') { sw = 3.0 + Math.sin(now / 120 + k * 2) * 0.35; el = 0.25; sd = i * 0.5; }
       if (pz === 'plane') { sw = 0.0; el = 0.05; sd = i * 1.45; }
       if (pz === 'throw') { sw = 3.0; el = 0.5; sd = i * 0.12; }
@@ -330,15 +338,28 @@
     if (pz === 'down') { rollZ = Math.PI / 2 * 0.98; hipLift = -0.7; lean = 0; }
     if (pz === 'dive') { var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1; rollZ = -dz2 * 1.25 * Math.min(1, st.t); jump = 0.35 * Math.sin(Math.min(1, st.t) * 2.2); hipLift = -0.2; yaw = st.hd; }
     st.t = (pz === 'dive') ? st.t + dt * 2.2 : 0;
+    /* blend every pose value so nothing snaps: movement flows from one action into the next */
+    var C = F.cur; if (!C) { C = F.cur = { legs: [{ h: 0, k: 0.12, a: 0 }, { h: 0, k: 0.12, a: 0 }], arms: [{ s: 0, e: 0.35, d: 0.1 }, { s: 0, e: 0.35, d: 0.1 }], lean: 0.06, twist: 0, pitch: 0, roll: 0, lift: 0, jump: 0, ny: 0 }; }
+    var act = pz && pz !== 'point', kb = 1 - Math.exp(-dt * (act ? 13 : 26)), kslow = 1 - Math.exp(-dt * 9);
+    if (pz === 'kick' || pz === 'pass' || pz === 'head') kb = 1 - Math.exp(-dt * 34);
+    legs.forEach(function (l, k) { var c = C.legs[k]; c.h += (l.h - c.h) * kb; c.k += (l.k - c.k) * kb; c.a += (l.a - c.a) * kb; });
+    arms.forEach(function (a, k) { var c = C.arms[k]; c.s += (a.s - c.s) * kb; c.e += (a.e - c.e) * kb; c.d += (a.d - c.d) * kb; });
+    var accL = Math.max(-0.1, Math.min(0.2, (st.ac || 0) * 0.014)), tiltZ = (pz ? 0 : Math.max(-0.14, Math.min(0.14, st.tr * Math.min(1, st.sp / 5) * 0.045)));
+    C.lean += ((lean + accL * (pz ? 0 : 1)) - C.lean) * kslow; C.twist += (twist - C.twist) * kb; C.pitch += (pitchBody - C.pitch) * kslow * 1.4; C.roll += ((rollZ + tiltZ) - C.roll) * kslow * 1.2; C.lift += (hipLift - C.lift) * kslow * 1.4; C.jump += (jump - C.jump) * (1 - Math.exp(-dt * 22));
     /* foot contact: lowest foot decides the hip height */
-    var low = 1e9; legs.forEach(function (l) { var y = -(0.46 * Math.cos(l.h) + 0.46 * Math.cos(l.h - l.k)) - 0.06; if (y < low) low = y; });
-    var hipY = (pz === 'slide' || pz === 'kneel' || pz === 'down') ? 0.92 + hipLift : (-low) + jump + (run ? Math.abs(Math.cos(ph)) * 0.025 * v : 0);
+    var low = 1e9; C.legs.forEach(function (l) { var y = -(0.46 * Math.cos(l.h) + 0.46 * Math.cos(l.h - l.k)) - 0.06; if (y < low) low = y; });
+    var hipY = (pz === 'slide' || pz === 'kneel' || pz === 'down') ? 0.92 + C.lift : (-low) + C.jump + (run ? Math.abs(Math.cos(ph)) * 0.03 * v : 0) + (1 - v) * Math.sin(now / 820 + F.vr * 6) * 0.004;
     F.root.position.y = 0; F.hip.position.y = hipY;
+    F.hip.position.x = Math.sin(ph) * 0.022 * v;
     F.g.position.set(o.x, 0, -o.z); F.g.rotation.set(0, yaw, 0);
-    F.hip.rotation.set(pitchBody, twist * 0.5, rollZ); F.chest.rotation.set(lean, -twist, 0);
-    F.leg.forEach(function (L2, k) { var l = legs[k]; L2.hp.rotation.set(-l.h, 0, L2.i * 0.03); L2.kn.rotation.set(l.k, 0, 0); L2.an.rotation.set(-l.a * 0.6 + (l.h - l.k) * -0.0, 0, 0); });
-    F.arm.forEach(function (A2, k) { var a = arms[k]; A2.sh.rotation.set(-a.s, 0, A2.i * a.d); A2.el.rotation.set(-a.e, 0, 0); });
-    F.neck.rotation.set(-lean * 0.7, 0, 0);
+    var idle = 1 - v, brth = Math.sin(now / 760 + F.vr * 6.28) * 0.012 * idle, sway = Math.sin(now / 1900 + F.vr2 * 6.28) * 0.018 * idle;
+    F.hip.rotation.set(C.pitch, C.twist * 0.5, C.roll + sway); F.chest.rotation.set(C.lean + brth, -C.twist, -sway * 0.6);
+    F.leg.forEach(function (L2, k) { var l = C.legs[k]; L2.hp.rotation.set(-l.h, 0, L2.i * 0.03); L2.kn.rotation.set(l.k, 0, 0); L2.an.rotation.set(-l.a * 0.6, 0, 0); });
+    F.arm.forEach(function (A2, k) { var a = C.arms[k]; A2.sh.rotation.set(-a.s, 0, A2.i * a.d); A2.el.rotation.set(-a.e, 0, 0); });
+    /* head looks at the ball */
+    var look = 0; if (ball && !pz && o.key[0] !== 'l') { look = Math.atan2(ball.x - o.x, -(ball.z - o.z)) - st.hd; look = Math.atan2(Math.sin(look), Math.cos(look)); look = Math.max(-0.95, Math.min(0.95, look)) * (0.35 + 0.4 * idle); }
+    C.ny += (look - C.ny) * (1 - Math.exp(-dt * 7));
+    F.neck.rotation.set(-C.lean * 0.7, C.ny, 0);
     if (F.card) { F.card.visible = pz === 'card'; if (pz === 'card') F.card.material.color.set(ps[1] === 'r' ? '#e5322d' : '#f5c518'); }
     F.blob.position.y = 0.015 - hipY * 0; F.blob.scale.setScalar(F.S * (1.25 - jump * 0.6)); F.blob.material = R.blobMat;
   }

@@ -238,3 +238,11 @@ body.mm3d .livebar,body.mm3d .liveMgrBar,#app.live-full .livebar,#app.live-full 
 .hlVeil .hlLive{margin-top:2px}
 @media (max-height:460px){.hlVeil .hlRingWrap{width:74px!important;height:74px!important}.hlVeil .hlClock{font-size:24px!important}.hlVeil .hlBar,.hlVeil .hlLast{display:none!important}.hlVeil .hlIn{padding-top:44px!important;gap:3px!important}.hlVeil .hlStats .r{font-size:11px!important;line-height:1.25!important}}
 @media (max-height:460px){.hlVeil{align-items:flex-start!important}.hlVeil .hlIn{padding-top:42px!important;justify-content:flex-start!important;gap:2px!important}.hlVeil .hlRingWrap{width:62px!important;height:62px!important}.hlVeil .hlClock{font-size:20px!important}}
+
+/* batch 6: Subs button bottom-left, small exit cross, no Full screen button */
+.cam3dL{position:absolute;left:12px;bottom:12px;z-index:9}
+.cam3dL button{background:rgba(10,14,20,.78);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:7px 14px;font:700 13px var(--body,system-ui);cursor:pointer}
+.cam3dL button:disabled{opacity:.4}
+.live3dwrap:not(.fs) .cam3dL,.live3dwrap:not(.fs) .x3d{display:none}
+.x3d{position:absolute;right:10px;top:10px;z-index:9;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,20,.5);color:#fff;font:700 14px system-ui;line-height:1;cursor:pointer;opacity:.7;display:flex;align-items:center;justify-content:center;padding:0}
+.live3dwrap.fs .x3d{top:calc(env(safe-area-inset-top,0px) + 70px)}

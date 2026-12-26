@@ -186,6 +186,7 @@ function liveStatsStep(ls) {   const s = ls.st, c = ls.ctx;   const hS = c.sh.at
 function liveFlash(e) {
   const ls = liveState; if (!ls || !G.teams[e.team]) return;
   const team = G.teams[e.team]; let title, sub, col;
+  if (e.type === 'sub' && ls.bs) return; /* 3D shows its own substitution scene */
   if (e.type === 'card') { title = e.card === 'red' ? (e.secondYellow ? 'SECOND YELLOW' : 'RED CARD') : 'YELLOW CARD'; col = e.card === 'red' ? '#e5484d' : '#f5c518'; sub = e.sName + ' · ' + team.s; }
   else if (e.type === 'injury') { title = 'INJURY'; col = '#4cc9f0'; sub = e.sName + ' · ' + team.s; }
   else { title = 'SUBSTITUTION'; col = '#7bd88f'; sub = e.sName + (e.outName ? ' on for ' + e.outName : ' on') + ' · ' + team.s; }
@@ -218,6 +219,7 @@ function hlSpKey(sp, now) { return !!(sp && now < sp.until + 600 && sp.type !== 
 function hlQuiet(ls, now) {
   if (!HL_MODE || !ls || !ls.started || ls.ft || ls.paused || ls.replay) return false;
   if (hlSpKey(ls.sp, now)) return false;
+  if (ls.subScenes && ls.subScenes.some(z => !z.done)) return false;
   if (ls.flash && now - ls.flash.t0 < 6000) return false;
   if (ls.goalAt && now - ls.goalAt < 9000) return false;
   if (ls.saveAt && now - ls.saveAt < 2500) return false;
@@ -389,6 +391,7 @@ function liveTick() {
           if (ls.bs && ls.started && !ls.ft) { let ok = false; try { ok = stageFoulForCard(ls, e); } catch (x) { ok = false; } if (ok) { e._staged = true; return; } }
           deliverCard(ls, e); return;
         }
+        if (e.type === 'goal' && e.penalty && !e._penTaken) e.penalty = false; /* only a penalty that was really taken is called a penalty */
         e._shown = true; pushTick(e);
         if (e.type !== 'goal') { try { evSound(e.type === 'card' ? 'card' : e.type); } catch (x) { } }
         if (e.type === 'goal') {
