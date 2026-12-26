@@ -208,7 +208,9 @@
     var sky = new T.Mesh(new T.SphereGeometry(520, 16, 12), new T.MeshBasicMaterial({ map: tex(skyC), side: T.BackSide, fog: false })); scene.add(sky);
 
     /* ball */
-    var ball = new T.Mesh(new T.SphereGeometry(0.15, 20, 14), new T.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; scene.add(ball); R.ball = ball; R.bpos = null;
+    var ball = new T.Mesh(new T.SphereGeometry(0.15, 20, 14), new T.MeshStandardMaterial({ map: ballTexture(), roughness: 0.45 })); ball.castShadow = true; ball.scale.setScalar(1.3); scene.add(ball); R.ball = ball; R.bpos = null;
+    var TN = 16, tpA = new Float32Array(TN * 3), tcA = new Float32Array(TN * 3), tgG = new T.BufferGeometry(); tgG.setAttribute('position', new T.BufferAttribute(tpA, 3)); tgG.setAttribute('color', new T.BufferAttribute(tcA, 3));
+    var trail = new T.Points(tgG, new T.PointsMaterial({ size: 0.3, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); trail.frustumCulled = false; scene.add(trail); R.trail = { p: tpA, c: tcA, g: tgG, N: TN, h: [] };
     var bsh = new T.Mesh(new T.CircleGeometry(0.22, 16), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.4, depthWrite: false })); bsh.rotation.x = -Math.PI / 2; bsh.position.y = 0.012; scene.add(bsh); R.bsh = bsh;
 
     /* goal-celebration flares */
@@ -243,7 +245,7 @@
     /* arms */
     P.arm = [];
     [-1, 1].forEach(function (i) {
-      var sh = new T.Group(); sh.position.set(i * 0.225, 0.4, 0); P.chest.add(sh);
+      var sh = new T.Group(); sh.position.set(i * 0.215, 0.08, 0); P.chest.add(sh);
       add(sh, new T.CapsuleGeometry(0.048, 0.2, 3, 8), sleeve, 0, -0.13, 0);
       var el = new T.Group(); el.position.y = -0.29; sh.add(el);
       add(el, new T.CapsuleGeometry(0.04, 0.2, 3, 8), skin, 0, -0.12, 0);
@@ -368,7 +370,7 @@
   GL3.render = function (ls, L, now, people, ball, shk, W, H, dprEff) {
     var r = R.r, cam = R.cam, gl = R.gl;
     var cw = R.wrap.clientWidth, ch = R.wrap.clientHeight;
-    var pr = Math.min(window.devicePixelRatio || 1, R.mob ? 1.5 : 2) * R.q;
+    var pr = Math.min(window.devicePixelRatio || 1, 2) * R.q;
     if (R.pw !== cw || R.ph !== ch || R.ppr !== pr) { r.setPixelRatio(pr); r.setSize(cw, ch, false); R.pw = cw; R.ph = ch; R.ppr = pr; cam.aspect = cw / ch; cam.updateProjectionMatrix(); }
     var dt = R.lastT ? Math.min(0.1, Math.max(0.004, (now - R.lastT) / 1000)) : 0.016; R.lastT = now;
     /* adaptive quality: shadows off, then lower resolution, then give up */
@@ -397,7 +399,11 @@
     if (Math.hypot(ball.x - bp.x, ball.z - bp.z) > 25) { bp.x = ball.x; bp.z = ball.z; bp.y = ball.y; }
     var kb = 1 - Math.exp(-dt * 26), ox = bp.x, oz = bp.z; bp.x += (ball.x - bp.x) * kb; bp.z += (ball.z - bp.z) * kb; bp.y += (ball.y - bp.y) * (1 - Math.exp(-dt * 20));
     var mdx = bp.x - ox, mdz = bp.z - oz, md = Math.hypot(mdx, mdz);
-    R.ball.position.set(bp.x, Math.max(0.15, bp.y), -bp.z);
+    R.ball.position.set(bp.x, Math.max(0.2, bp.y), -bp.z);
+    { var TR = R.trail, spd = dt > 0 ? md / dt : 0, fa = Math.max(0, Math.min(1, (spd - 6) / 9));
+      if (fa > 0.02) { TR.h.unshift([bp.x, Math.max(0.2, bp.y), -bp.z]); if (TR.h.length > TR.N) TR.h.pop(); } else if (TR.h.length) TR.h.pop();
+      for (var ti = 0; ti < TR.N; ti++) { var hp = TR.h[ti] || TR.h[TR.h.length - 1] || [bp.x, 0.2, -bp.z], br = TR.h[ti] ? (1 - ti / TR.N) * 0.75 * Math.max(fa, TR.h.length / TR.N * 0.4) : 0; TR.p[ti * 3] = hp[0]; TR.p[ti * 3 + 1] = hp[1]; TR.p[ti * 3 + 2] = hp[2]; TR.c[ti * 3] = br; TR.c[ti * 3 + 1] = br * 0.97; TR.c[ti * 3 + 2] = br * 0.85; }
+      TR.g.attributes.position.needsUpdate = true; TR.g.attributes.color.needsUpdate = true; }
     if (md > 1e-5) { var ax = new T.Vector3(mdz, 0, mdx).normalize(); R.ball.rotateOnWorldAxis(ax, md / 0.15); }
     R.bsh.position.set(bp.x, 0.012, -bp.z); R.bsh.scale.setScalar(1 + Math.max(0, bp.y - 0.15) * 0.25); R.bsh.material.opacity = Math.max(0.12, 0.42 - bp.y * 0.06);
     /* goal nets ripple */
