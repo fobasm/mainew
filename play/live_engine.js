@@ -269,7 +269,7 @@ if (foulerName && victimName && (type === 'freekick' || type === 'penalty')) {
     by = at ? l3cl((1 - at.x / 105) * 150, 4, 146) : (side === 'h' ? 26 + Math.random() * 40 : 84 + Math.random() * 40);
     bx = at ? l3cl(at.z / 68 * 100, 6, 94) : 14 + Math.random() * 72;
   } else {
-    const goalEv = ls.ctx.ev.find(e => e.type === 'goal' && e.side === side && !e._shown && e.min >= ls.minute && e.min <= ls.minute + 2);
+    const goalEv = ls._penEv || ls.ctx.ev.find(e => e.type === 'goal' && e.side === side && !e._shown && !e._arm && e.min >= ls.minute && e.min <= ls.minute + 2); ls._penEv = null;
     if (goalEv) { goalEv.penalty = true; gEv = goalEv; }
     label = `PENALTY to ${name}!`;
     by = side === 'h' ? 15.75 : 134.25; bx = 50;
@@ -284,6 +284,57 @@ if (foulerName && victimName && (type === 'freekick' || type === 'penalty')) {
   pushSetPieceTick(label);
   clearTimeout(ls.flashT);
   ls.flashT = setTimeout(() => { if (liveState === ls && !ls.paused) liveBanner(''); }, hold);
+}
+/* ---- cards: the foul is played first, then the referee runs over and shows the card ---- */
+function deliverCard(ls, e) {
+  if (e._shown) return;
+  if (e.card !== 'red') {
+    const priorYellow = ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'yellow' && k.scorer === e.scorer);
+    const priorRed = ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'red' && k.scorer === e.scorer);
+    if (priorRed) { e._shown = true; return; }
+    if (priorYellow) { e.card = 'red'; e.secondYellow = true; }
+  }
+  e._shown = true; pushTick(e);
+  try { evSound('card'); } catch (x) { }
+  liveBanner((e.card === 'red' ? '🟥 ' : '🟨 ') + e.sName + (e.card === 'red' ? ' sent off' : ' booked'));
+  clearTimeout(ls.flashT);
+  ls.flashT = setTimeout(() => { if (liveState === ls && !ls.paused) liveBanner(''); }, 2200);
+}
+function stageFoulForCard(ls, e) {
+  const bs = ls.bs; if (!bs) return false;
+  const xi = e.side === 'h' ? ls.ctx.xiH : ls.ctx.xiA, fi = xi.findIndex(p => p.id === e.scorer);
+  if (fi < 1) return false;
+  const fk = e.side + fi, fq = ls.pos[fk]; if (!fq) return false;
+  const o = e.side === 'h' ? 'a' : 'h';
+  let vk = null, vd = 1e9;
+  for (let k = 1; k < 11; k++) { const vq = bsP(ls, o + k); if (!vq || bsOff(ls, o + k)) continue; const d = Math.hypot(vq.x - bs.x, vq.z - bs.z); if (d < vd) { vd = d; vk = o + k; } }
+  if (!vk) return false;
+  const V = bsP(ls, vk); if (!V) return false;
+  const sc = Math.sqrt(ls.speed || 1), now = performance.now();
+  /* the offender arrives at the victim */
+  fq.x = (V.x + (e.side === 'h' ? -0.9 : 0.9)) / 1.05; fq.y = V.z / 0.68;
+  if (ls.mv && ls.mv[fk]) { ls.mv[fk].vx = 0; ls.mv[fk].vz = 0; }
+  ls.tackle = { key: fk, until: now + 850 / sc };
+  ls.injury = { key: vk, until: now + 1900 / sc };
+  const fName = (bsPlayerAt(ls, fk) || {}).name, vName = (bsPlayerAt(ls, vk) || {}).name;
+  triggerSetPiece(ls, 'freekick', o, { x: V.x, z: V.z }, fName, vName);
+  ls.cardShow = { key: fk, card: e.card === 'red' || xi.length && ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'yellow' && k.scorer === e.scorer) ? 'red' : 'yellow', at: now + 1700 / sc, until: now + 4600 / sc };
+  setTimeout(() => { if (liveState === ls && !e._shown) deliverCard(ls, e); }, 2000 / sc);
+  return true;
+}
+/* last resort when a scripted goal cannot be built up in time: the scorer is put on the ball in the box so the goal is still seen */
+function bsInstantGoal(ls) {
+  const bs = ls.bs, sc = bs && bs.script; if (!sc) return;
+  const dir = sc.side === 'h' ? 1 : -1, gx = sc.side === 'h' ? 105 : 0;
+  bs.holder = null; bs.mode = 'net'; bs.x = gx + dir * 1.1; bs.z = 34; bs.h = 0.35; bs.side = sc.side; bs.rcv = null;
+  ls.goalAt = performance.now(); ls.goalSide = sc.side; sc.done = true;
+}
+function bsForceGoal(ls) {
+  const bs = ls.bs, sc = bs && bs.script; if (!sc) return;
+  const dir = sc.side === 'h' ? 1 : -1, gx = sc.side === 'h' ? 105 : 0, key = sc.sk, q = ls.pos[key]; if (!q) return;
+  const tx = gx - dir * 16;
+  q.x = tx / 1.05; q.y = 34 / 0.68; if (ls.mv && ls.mv[key]) { ls.mv[key].vx = 0; ls.mv[key].vz = 0; }
+  bs.holder = key; bs.side = sc.side; bs.mode = 'carry'; bs.x = tx; bs.z = 34; bs.cdest = null; bs.cdir = [dir, 0]; bs.act = bs.simT + 0.5; bs.rcv = null;
 }
 function liveTick() {
   const ls = liveState;
@@ -301,10 +352,18 @@ function liveTick() {
         ls.bs.forcedShot = false;
         ls.bs.script.deadline = performance.now() + 4000 / (ls.speed || 1);
       }
+      else if ((ls.bs.script.forced2 || 0) < 3) {
+        ls.bs.script.forced2 = (ls.bs.script.forced2 || 0) + 1;
+        try { bsForceGoal(ls); } catch (x) { }
+        ls.bs.forcedShot = false;
+        ls.bs.script.deadline = performance.now() + 3000 / (ls.speed || 1);
+      }
+      else { try { bsInstantGoal(ls); } catch (x) { } }
       ls.timer = setTimeout(liveTick, 100);
       return;
     }
     if (ls.bs.script.graceUntil && now0 < ls.bs.script.graceUntil) { ls.timer = setTimeout(liveTick, 100); return; }
+    if (ls.bs.script.graceUntil && !ls.bs.script.done && now0 < ls.bs.script.graceUntil + 6500 / (ls.speed || 1)) { ls.timer = setTimeout(liveTick, 100); return; }
   }
   try {
     ls.minute++;
@@ -322,19 +381,16 @@ function liveTick() {
     }
     ls.ctx.ev.forEach(e => {
       if (!e._shown && e.min <= ls.minute) {
-        if (e.type === 'card' && e.card !== 'red') {
-          const priorYellow = ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'yellow' && k.scorer === e.scorer);
-          const priorRed = ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'red' && k.scorer === e.scorer);
-          if (priorRed) { e._shown = true; return; }
-          if (priorYellow) { e.card = 'red'; e.secondYellow = true; }
+        if (e.type === 'goal' && ls.bs && ls.started && !e._arm && ls.minute < (ls.half === 1 ? 44 : 91)) return; /* 3D: a goal waits until its build-up has been played */
+        if (e.type === 'card') {
+          if (e._staged) return;
+          const lateHalf = ls.minute >= (ls.half === 1 ? 44 : 91);
+          if (ls.bs && ls.started && !lateHalf && ((ls.bs.script && !ls.bs.script.done) || (typeof bsGoalSoon === 'function' && (bsGoalSoon(ls, 'h') || bsGoalSoon(ls, 'a'))))) return;
+          if (ls.bs && ls.started && !ls.ft) { let ok = false; try { ok = stageFoulForCard(ls, e); } catch (x) { ok = false; } if (ok) { e._staged = true; return; } }
+          deliverCard(ls, e); return;
         }
         e._shown = true; pushTick(e);
         if (e.type !== 'goal') { try { evSound(e.type === 'card' ? 'card' : e.type); } catch (x) { } }
-        if (e.type === 'card') {
-          liveBanner((e.card === 'red' ? '🟥 ' : '🟨 ') + e.sName + (e.card === 'red' ? ' sent off' : ' booked'));
-          clearTimeout(ls.flashT);
-          ls.flashT = setTimeout(() => { if (liveState === ls && !ls.paused) liveBanner(''); }, 2200);
-        }
         if (e.type === 'goal') {
           liveBanner((e.penalty ? '⚽ PENALTY SCORED! ' : '⚽ GOAL! ') + e.sName);
           clearTimeout(ls.flashT);

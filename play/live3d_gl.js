@@ -13,7 +13,7 @@
 
   GL3.use = function (cv, ls) {
     if (GL3.state === 'off') return null;
-    if (window.__noGL) GL3.state = 'off';
+    if (window.__noGL) { GL3.state = 'off'; GL3.why = 'switched off'; }
     if (GL3.state === 'off') return null;
     if (GL3.state === 'idle') { GL3.state = 'loading'; load(); return null; }
     if (GL3.state !== 'on') return null;
@@ -26,13 +26,13 @@
   GL3._R = function () { return R; }; GL3._T = function () { return T; };
   GL3.hide = function () { if (R && R.gl) R.gl.style.display = 'none'; };
 
-  function fail(e) { try { console.error('GL3 off:', e); } catch (x) { } GL3.state = 'off'; try { if (R && R.gl) R.gl.remove(); if (R && R.r) R.r.dispose(); } catch (x) { } R = null; }
+  function fail(e) { try { console.error('GL3 off:', e); } catch (x) { } try { GL3.why = String((e && (e.message || e.name)) || e).replace(/\s+/g, ' ').slice(0, 70); } catch (x) { GL3.why = 'error'; } GL3.state = 'off'; try { if (R && R.gl) R.gl.remove(); if (R && R.r) R.r.dispose(); } catch (x) { } R = null; }
   GL3.fail = fail;
 
   function load() {
     try {
       var c = document.createElement('canvas'); var ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-      if (!ok) { GL3.state = 'off'; return; }
+      if (!ok) { GL3.why = 'WebGL not available'; GL3.state = 'off'; return; }
       import(BASE + 'three.module.min.js' + (VER ? '?v=' + VER : '')).then(function (m) { T = m; GL3.state = 'on'; }).catch(function (e) { fail(e); });
     } catch (e) { fail(e); }
   }
@@ -48,12 +48,13 @@
   function skinMat(c) { return cached('sk' + c, function () { return mat(c, { roughness: 0.7 }); }); }
   function clMat(c, r) { return cached('m' + c + (r || ''), function () { return mat(c, r ? { roughness: r } : {}); }); }
 
+  function mobQ() { try { return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches); } catch (e) { return false; } }
   /* ------------------------------------------------------------------ one-time renderer setup */
   function setup(wrap, cv) {
     var gl = wrap.querySelector('#live3dGl');
     if (!gl) { gl = document.createElement('canvas'); gl.id = 'live3dGl'; gl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit'; wrap.insertBefore(gl, cv); }
     cv.style.position = 'absolute'; cv.style.inset = '0'; cv.style.zIndex = '1'; cv.style.background = 'transparent';
-    var r = new T.WebGLRenderer({ canvas: gl, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    var r = new T.WebGLRenderer({ canvas: gl, antialias: !mobQ(), alpha: false, powerPreference: 'high-performance' });
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     r.debug.onShaderError = function (g, pr, vs, fs) { try { console.error('GL3 shader: ' + g.getProgramInfoLog(pr).slice(0, 600) + ' VS:' + g.getShaderInfoLog(vs).slice(0, 600)); } catch (e) { } };
@@ -245,6 +246,7 @@
       add(el, new T.SphereGeometry(0.045, 8, 6), skin, 0, -0.27, 0);
       P.arm.push({ sh: sh, el: el, i: i });
     });
+    if (o.key === 'ref') { var cm = new T.Mesh(new T.PlaneGeometry(0.12, 0.17), new T.MeshBasicMaterial({ color: '#f5c518', side: T.DoubleSide })); cm.position.set(0, -0.36, 0.03); cm.visible = false; P.arm[1].el.add(cm); P.card = cm; }
     /* legs */
     P.leg = [];
     [-1, 1].forEach(function (i) {
@@ -308,6 +310,7 @@
       if (pz === 'plane') { sw = 0.0; el = 0.05; sd = i * 1.45; }
       if (pz === 'throw') { sw = 3.0; el = 0.5; sd = i * 0.12; }
       if (pz === 'point') { sw = i > 0 ? 1.45 : 0.1; el = 0.05; sd = i > 0 ? 0.35 : 0.1; }
+      if (pz === 'card') { if (i > 0) { sw = 3.05; el = 0.08; sd = 0.14; } else { sw = 0.25; el = 0.45; sd = 0.1; } }
       if (pz === 'head') { sw = 2.4; el = 0.3; sd = i * 0.6; }
       if (pz === 'dive') { sw = 3.0; el = 0.1; sd = i * 0.2; }
       if (pz === 'down') { sw = 0.6 * i; el = 0.5; sd = i * 0.5; }
@@ -336,6 +339,7 @@
     F.leg.forEach(function (L2, k) { var l = legs[k]; L2.hp.rotation.set(-l.h, 0, L2.i * 0.03); L2.kn.rotation.set(l.k, 0, 0); L2.an.rotation.set(-l.a * 0.6 + (l.h - l.k) * -0.0, 0, 0); });
     F.arm.forEach(function (A2, k) { var a = arms[k]; A2.sh.rotation.set(-a.s, 0, A2.i * a.d); A2.el.rotation.set(-a.e, 0, 0); });
     F.neck.rotation.set(-lean * 0.7, 0, 0);
+    if (F.card) { F.card.visible = pz === 'card'; if (pz === 'card') F.card.material.color.set(ps[1] === 'r' ? '#e5322d' : '#f5c518'); }
     F.blob.position.y = 0.015 - hipY * 0; F.blob.scale.setScalar(F.S * (1.25 - jump * 0.6)); F.blob.material = R.blobMat;
   }
 
@@ -343,7 +347,7 @@
   GL3.render = function (ls, L, now, people, ball, shk, W, H, dprEff) {
     var r = R.r, cam = R.cam, gl = R.gl;
     var cw = R.wrap.clientWidth, ch = R.wrap.clientHeight;
-    var pr = Math.min(window.devicePixelRatio || 1, 2) * R.q;
+    var pr = Math.min(window.devicePixelRatio || 1, R.mob ? 1.5 : 2) * R.q;
     if (R.pw !== cw || R.ph !== ch || R.ppr !== pr) { r.setPixelRatio(pr); r.setSize(cw, ch, false); R.pw = cw; R.ph = ch; R.ppr = pr; cam.aspect = cw / ch; cam.updateProjectionMatrix(); }
     var dt = R.lastT ? Math.min(0.1, Math.max(0.004, (now - R.lastT) / 1000)) : 0.016; R.lastT = now;
     /* adaptive quality: shadows off, then lower resolution, then give up */
@@ -353,7 +357,7 @@
       if (R.dtAvg > 26 && R.stage === 0) { R.stage = 1; r.shadowMap.enabled = false; R.sun.castShadow = false; R.scene.traverse(function (o) { if (o.material) { var m = o.material; (Array.isArray(m) ? m : [m]).forEach(function (q) { q.needsUpdate = true; }); } }); }
       else if (R.dtAvg > 30 && R.stage === 1) { R.stage = 2; R.q = 0.75; }
       else if (R.dtAvg > 38 && R.stage === 2) { R.stage = 3; R.q = 0.6; }
-      else if (R.dtAvg > 50 && R.stage === 3) { fail('too slow (' + Math.round(R.dtAvg) + 'ms/frame)'); return false; }
+      else if (R.dtAvg > 46 && R.stage === 3) { R.stage = 4; R.q = 0.5; }
     }
     R.stats = { stage: R.stage, ms: R.dtAvg };
     /* camera */

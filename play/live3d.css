@@ -231,3 +231,10 @@
 .hlVeil .hlBar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.35)}
 .hlVeil .hlLast{min-height:16px;font-size:clamp(11px,2vh,14px)!important}
 @media (max-height:340px){.hlVeil .hlStats .r:nth-child(n+4){display:none}.hlVeil .hlRingWrap{width:64px}}
+
+/* batch 5: the DOM score bars never show in 3D (the canvas scoreboard is the only one) */
+body.mm3d .livebar,body.mm3d .liveMgrBar,#app.live-full .livebar,#app.live-full .liveMgrBar{display:none!important}
+.hlVeil .hlIn{padding-top:clamp(40px,15%,64px)!important;box-sizing:border-box}
+.hlVeil .hlLive{margin-top:2px}
+@media (max-height:460px){.hlVeil .hlRingWrap{width:74px!important;height:74px!important}.hlVeil .hlClock{font-size:24px!important}.hlVeil .hlBar,.hlVeil .hlLast{display:none!important}.hlVeil .hlIn{padding-top:44px!important;gap:3px!important}.hlVeil .hlStats .r{font-size:11px!important;line-height:1.25!important}}
+@media (max-height:460px){.hlVeil{align-items:flex-start!important}.hlVeil .hlIn{padding-top:42px!important;justify-content:flex-start!important;gap:2px!important}.hlVeil .hlRingWrap{width:62px!important;height:62px!important}.hlVeil .hlClock{font-size:20px!important}}
