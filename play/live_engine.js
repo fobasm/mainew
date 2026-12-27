@@ -487,9 +487,15 @@ function skipLive() {
     const coordsH = FORM_COORDS[H.formation] || FORM_COORDS['4-4-2'];
     const coordsA = FORM_COORDS[A.formation] || FORM_COORDS['4-4-2'];
     const now = performance.now();
-    lmFrame(ls, now, coordsH, coordsA);
-    if (ls.ft && !ls.ftBall) { ls.ftBall = true; ls.ball.tx = 50; ls.ball.ty = 75; }
-    if (!ls.replay) liveSim(ls, now);     if (!ls.bs) ls.ballX += (ls.ball.tx - ls.ballX) * 0.05;
+    /* fixed-pace simulation: slow frames are stepped in 1-4 slices so the match keeps its real speed at low fps */
+    let gap = now - (ls.stepT || now - 16); ls.stepT = now; if (gap > 400 || gap < 0) gap = 16;
+    const nSub = l3on() ? Math.min(4, Math.max(1, Math.ceil(gap / 45))) : 1, t0s = now - gap;
+    for (let sk = 1; sk <= nSub; sk++) {
+      const tk = nSub === 1 ? now : t0s + gap * sk / nSub;
+      lmFrame(ls, tk, coordsH, coordsA);
+      if (ls.ft && !ls.ftBall) { ls.ftBall = true; ls.ball.tx = 50; ls.ball.ty = 75; }
+      if (!ls.replay) liveSim(ls, tk);
+    }     if (!ls.bs) ls.ballX += (ls.ball.tx - ls.ballX) * 0.05;
     if (!ls.bs) ls.ballY += (ls.ball.ty - ls.ballY) * 0.05;
     const wobX = ls.bs ? 0 : Math.sin(now / 320) * 1.6, wobY = ls.bs ? 0 : Math.cos(now / 410) * 1.6;
     const ballLeft = (1 - ls.ballY / 150) * 100 + wobX, ballTop = ls.ballX + wobY;

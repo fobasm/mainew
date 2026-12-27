@@ -13,6 +13,7 @@
 
   GL3.use = function (cv, ls) {
     if (GL3.state === 'off') return null;
+    try { var sl = +localStorage.getItem('mm_gl_slow'); if (sl && Date.now() - sl < 14 * 864e5 && !/[?&]gl=1/.test(location.search) && !window.__noAdapt) { GL3.state = 'off'; GL3.why = 'slow device (light mode)'; return null; } } catch (x) { }
     if (window.__noGL) { GL3.state = 'off'; GL3.why = 'switched off'; }
     if (GL3.state === 'off') return null;
     if (GL3.state === 'idle') { GL3.state = 'loading'; load(); return null; }
@@ -533,6 +534,7 @@
       else if (R.dtAvg > 30 && R.stage === 1) { R.stage = 2; R.q = 0.75; }
       else if (R.dtAvg > 38 && R.stage === 2) { R.stage = 3; R.q = 0.6; }
       else if (R.dtAvg > 46 && R.stage === 3) { R.stage = 4; R.q = 0.5; }
+      else if (R.dtAvg > 42 && R.stage >= 3 && !GL3.noAdapt && !R.mob0) { try { localStorage.setItem('mm_gl_slow', String(Date.now())); } catch (x) { } fail('too slow on this device'); return; }
     }
     R.stats = { stage: R.stage, ms: R.dtAvg };
     /* camera */
