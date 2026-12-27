@@ -430,7 +430,7 @@
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
     st.x = o.x; st.z = o.z;
     var ps = (o.pose || '').split(':'), pz = ps[0], pr = ps.length > 1 ? +ps[1] : 0.5;
-    if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var cb = ls.sp.celeb || 'mob'; if (v > 0.35 && cb !== 'dance' && cb !== 'shush') pz = 'plane'; else pz = cb === 'flagslide' ? 'slide' : cb === 'kneel' ? 'kneel' : cb === 'dance' ? 'dance' : cb === 'shush' ? 'shush' : cb === 'flip' ? 'flip' : cb === 'badge' ? 'badge' : 'cheer'; }
+    if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var cb = ls.sp.celeb || 'plane'; if (v > 0.5) pz = cb === 'plane' ? 'plane' : cb === 'badge' ? 'badge' : cb === 'shush' ? 'shush' : cb === 'huddle' ? 'cheer' : ''; else pz = cb === 'flagslide' ? 'slide' : cb === 'kneel' ? 'kneel' : cb === 'dance' ? 'dance' : cb === 'shush' ? 'shush' : cb === 'flip' ? 'flip' : cb === 'badge' ? 'badge' : cb === 'plane' ? 'plane' : cb === 'clapsolo' ? 'cheer' : 'cheer'; }
     var ph = st.ph, A = (0.88 + 0.14 * F.vr) * 0.95 * v, run = v > 0.04;
     var legs = [], arms = [];
     [0, 1].forEach(function (k) {
@@ -458,6 +458,7 @@
       if (pz === 'dive') { sw = 3.0; el = 0.1; sd = i * 0.2; }
       if (pz === 'down') { sw = 0.6 * i; el = 0.5; sd = i * 0.5; }
       if (pz === 'slide') { sw = 1.3; el = 0.3; sd = i * 0.9; }
+      if (pz === 'hug') { sw = 1.55 + 0.05 * Math.sin(now / 130 + k), el = 1.0; sd = i * -0.5; }
       if (pz === 'clap') { sw = 1.25 + 0.06 * Math.sin(now / 95 + F.vr * 6); el = 1.3; sd = i * (-0.04 + 0.13 * Math.abs(Math.sin(now / 100 + F.vr * 6))); }
       if (pz === 'dance') { sw = 2.5 + Math.sin(now / 170 + k * Math.PI) * 0.7; el = 0.5; sd = i * 0.45; }
       if (pz === 'shush') { if (i > 0) { sw = 2.5; el = 2.25; sd = -0.08; } else { sw = 1.05; el = 1.9; sd = -0.1; } }
@@ -482,6 +483,7 @@
     if (pz === 'dive') { var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1; rollZ = -dz2 * 1.25 * Math.min(1, st.t); jump = 0.35 * Math.sin(Math.min(1, st.t) * 2.2); hipLift = -0.2; yaw = st.hd; }
     if (pz === 'dance') { jump = Math.abs(Math.sin(now / 170)) * 0.1; twist = Math.sin(now / 340) * 0.6; lean = -0.05; }
     if (pz === 'clap') { lean = 0.08; }
+    if (pz === 'hug') { lean = 0.22; jump = Math.abs(Math.sin(now / 210 + st.bx)) * 0.1; }
     if (pz === 'shush' || pz === 'badge') { lean = -0.05; }
     if (pz === 'shove') { lean = 0.38; }
     if (pz === 'sad') { lean = 0.32; }

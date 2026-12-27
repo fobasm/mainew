@@ -85,7 +85,7 @@ function renderLive() {
       <div id="livePcard"></div>
     </div>
     <div class="liveside">
-      <div class="livesideHead"><span>Commentary</span><span class="kbhint">Space pause · 1-4 speed · B subs · S skip</span></div>       <div class="liveStats" id="liveStats"></div>       <div class="tickFilter" id="tickFilter"><button type="button" data-tf="all">All</button><button type="button" data-tf="key">Key moments</button><button type="button" data-tf="goals">Goals</button></div>
+      <div class="livesideHead"><span>Commentary</span><span class="kbhint">Space pause · B subs · S skip</span></div>       <div class="liveStats" id="liveStats"></div>       <div class="tickFilter" id="tickFilter"><button type="button" data-tf="all">All</button><button type="button" data-tf="key">Key moments</button><button type="button" data-tf="goals">Goals</button></div>
       <div class="liveticker" id="liveTicker"><div class="hint" style="padding:8px 12px">Kick-off is moments away.</div></div>
     </div>
   </div>`;
@@ -128,7 +128,8 @@ function showFullTimeCard() {   const pitch = $('#livePitch'); if (!pitch || $('
   else if (!ls.started) h = `<button class="chip" id="liveGo">Kick off</button>`;
   else h = `<button class="chip" id="livePause" aria-pressed="${!!ls.paused}">${ls.paused ? 'Resume' : 'Pause'}</button>`;
   if (!ls.ft) {
-    h += [1, 2, 4, 8].map(s => `<button class="chip" data-sp="${s}" aria-pressed="${ls.speed === s}">${s}x</button>`).join('');
+    if (l3on()) ls.speed = 1;
+    h += (l3on() ? [] : [1, 2, 4, 8]).map(s => `<button class="chip" data-sp="${s}" aria-pressed="${ls.speed === s}">${s}x</button>`).join('');
     if (ls.started) { const su = ls.mySide === 'h' ? ls.ctx.subsH : ls.ctx.subsA; h += `<button class="chip" id="liveSubs"${su >= 5 ? ' disabled' : ''}>Subs (${Math.max(0, 5 - su)})</button>`; }     if (ls.started) { const mt = (ls.ctx.ment && ls.ctx.ment[ls.mySide]) || 0; h += `<button class="chip" id="liveMent">${mt > 0 ? 'Attacking' : mt < 0 ? 'Defensive' : 'Balanced'}</button>`; }     h += `<button class="chip" id="liveSkip">Skip to result</button>`;
   }
   c.innerHTML = h;
@@ -174,7 +175,7 @@ function initTickFilter() {
   document.querySelectorAll('#tickFilter [data-tf]').forEach(b => b.onclick = () => setTickFilter(b.dataset.tf));
   setTickFilter(mode);
 }
-function liveStatsStep(ls) {   const s = ls.st, c = ls.ctx;   const hS = c.sh.att + c.sh.def, aS = c.sa.att + c.sa.def;   const target = clamp(50 + (hS - aS) * 0.55, 32, 68);   s.pH = clamp(s.pH + (target - s.pH) * 0.06 + (Math.random() - 0.5) * 1.6, 25, 75);   s.pSum += s.pH; s.pn++;   [['h', c.sh, c.sa, s.pH], ['a', c.sa, c.sh, 100 - s.pH]].forEach(([side, me, op, poss], k) => {     const f = clamp(Math.pow(me.att / Math.max(1, op.def), 2), 0.65, 1.3);     if (Math.random() < 0.13 * f * Math.pow(poss / 50, 0.8)) { s.sh[k]++; if (Math.random() < 0.36) s.sot[k]++; }   }); } function liveStatsTick(ls) {   ls.st = ls.st || { pH: 50, pSum: 0, pn: 0, sh: [0, 0], sot: [0, 0], at: 0 };   while (ls.st.at < ls.minute) { ls.st.at++; liveStatsStep(ls); }   ls.ctx.ev.forEach(e => {     if (e.type === 'goal' && e._shown && !e._statd) { e._statd = true; const k = e.side === 'h' ? 0 : 1; ls.st.sh[k]++; ls.st.sot[k]++; }   });   renderLiveStats(); } function renderLiveStats() {   const ls = liveState, box = $('#liveStats'); if (!ls || !box) return;   const s = ls.st || { pSum: 0, pn: 0, sh: [0, 0], sot: [0, 0] };   const ph = s.pn ? Math.round(s.pSum / s.pn) : 50, pa = 100 - ph;   box.innerHTML = `<div class="lsrow"><b>${ph}%</b><span>Possession</span><b>${pa}%</b></div>     <div class="lsbar"><i style="width:${ph}%"></i></div>     <div class="lsrow"><b>${s.sh[0]}</b><span>Shots</span><b>${s.sh[1]}</b></div>     <div class="lsrow"><b>${s.sot[0]}</b><span>On target</span><b>${s.sot[1]}</b></div>`; } function updateLiveScore() {
+function liveStatsStep(ls) {   const s = ls.st, c = ls.ctx;   const hS = c.sh.att + c.sh.def, aS = c.sa.att + c.sa.def;   const target = clamp(50 + (hS - aS) * 0.55, 32, 68);   s.pH = clamp(s.pH + (target - s.pH) * 0.06 + (Math.random() - 0.5) * 1.6, 25, 75);   s.pSum += s.pH; s.pn++;   [['h', c.sh, c.sa, s.pH], ['a', c.sa, c.sh, 100 - s.pH]].forEach(([side, me, op, poss], k) => {     const f = clamp(Math.pow(me.att / Math.max(1, op.def), 2), 0.65, 1.3);     if (Math.random() < 0.13 * f * Math.pow(poss / 50, 0.8)) { s.sh[k]++; if (Math.random() < 0.36) s.sot[k]++; }   }); } function liveStatsTick(ls) {   ls.st = ls.st || { pH: 50, pSum: 0, pn: 0, sh: [0, 0], sot: [0, 0], at: 0 };   while (ls.st.at < ls.minute) { ls.st.at++; liveStatsStep(ls); }   ls.ctx.ev.forEach(e => {     if (e.type === 'goal' && e._shown && !e._statd) { e._statd = true; const k = e.side === 'h' ? 0 : 1; ls.st.sh[k]++; ls.st.sot[k]++; }   });   renderLiveStats(); } function renderLiveStats() {   const ls = liveState, box = $('#liveStats'); if (!ls || !box) return;   const s = ls.st || { pSum: 0, pn: 0, sh: [0, 0], sot: [0, 0] };   const ph = s.pn ? Math.round(s.pSum / s.pn) : 50, pa = 100 - ph;   box.innerHTML = `<div class="lsrow"><b>${ph}%</b><span>Possession</span><b>${pa}%</b></div>     <div class="lsbar"><i style="width:${ph}%"></i></div>     <div class="lsrow"><b>${s.sh[0]}</b><span>Shots</span><b>${s.sh[1]}</b></div>     <div class="lsrow"><b>${s.sot[0]}</b><span>On target</span><b>${s.sot[1]}</b></div>${(l3on() && typeof l3sideInfo === 'function') ? l3sideInfo(ls) : ''}`; } function updateLiveScore() {
   const ls = liveState;
   const goals = ls.ctx.ev.filter(e => e.type === 'goal' && e.min <= ls.minute);
   const hg = goals.filter(e => e.side === 'h').length, ag = goals.filter(e => e.side === 'a').length;
@@ -216,7 +217,9 @@ function hlNextKey(ls) {
   return nk;
 }
 function hlSpKey(sp, now) { return !!(sp && now < sp.until + 600 && sp.type !== 'throwin' && sp.type !== 'kickoff' && sp.type !== 'corner'); }
+function l3on() { try { return !!(window.mmLive && mmLive.mode && mmLive.mode() === '3d'); } catch (x) { return false; } }
 function hlQuiet(ls, now) {
+  if (l3on()) return false;
   if (!HL_MODE || !ls || !ls.started || ls.ft || ls.paused || ls.replay) return false;
   if (hlSpKey(ls.sp, now)) return false;
   if (ls.subScenes && ls.subScenes.some(z => !z.done)) return false;
@@ -226,7 +229,7 @@ function hlQuiet(ls, now) {
   return hlNextKey(ls) > ls.minute + 2;
 }
 function hlDelay(ls) {
-  const base = 3300 / ls.speed, now = performance.now();
+  const base = (l3on() ? 3000 : 6520) / ls.speed, now = performance.now();
   if (!HL_MODE || !ls.started) return base;
   if (hlSpKey(ls.sp, now)) return Math.max(base, ls.sp.until + 900 - now);
   return hlQuiet(ls, now) ? Math.min(base, 220 / Math.sqrt(ls.speed)) : base;
@@ -342,7 +345,7 @@ function liveTick() {
   const ls = liveState;
   if (!ls || ls.paused) return;
   if (ls.replay) { ls.timer = setTimeout(liveTick, 100); return; }
-  if (ls.bs && ls.bs.script && !ls.bs.script.done) {
+  if (ls.bs && ls.bs.script && !ls.bs.script.done && (!l3on() || ls.bs.script.e.min <= ls.minute + 1)) {
     const now0 = performance.now();
     if (ls.bs.simT < ls.bs.script.dl) { ls.timer = setTimeout(liveTick, 100); return; }
     if (!ls.bs.forcedShot) {
