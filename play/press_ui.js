@@ -9,6 +9,9 @@
     '.pcBoard{position:absolute;left:0;right:0;top:24px;bottom:40px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:3px;padding:0 4px}' +
     '.pcBoard i{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:5px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.25);padding:2px}' +
     '.pcBoard i.hot{grid-column:span 2}' +
+    '.pcBoard.sheet{left:6px;right:6px;top:24px;bottom:40px;gap:0;padding:2px 0;background:#fff;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.3)}' +
+    '.pcBoard.sheet i{background:transparent;box-shadow:none;border-radius:0}' +
+    '.pcBoard.sheet i.hot img,.pcBoard.sheet i.hot svg{height:30px}' +
     '.pcBoard img,.pcBoard svg{max-height:100%;max-width:100%;height:24px;width:auto;object-fit:contain;display:block;border-radius:4px}' +
     '.pcBoard b{font:800 9px/1.05 var(--head,system-ui);letter-spacing:.04em;color:#0b2a66;text-transform:uppercase;text-align:center}' +
     '.pcTag{position:absolute;left:8px;top:6px;z-index:5;font:800 9px var(--head,system-ui);letter-spacing:.12em;color:#fff;background:#ff3b30;padding:3px 8px;border-radius:99px;text-transform:uppercase}' +
@@ -61,7 +64,7 @@
     } else {
       var sh = shuffle(list), k = 0;
       var next = function () { var s = sh[k++ % Math.max(1, sh.length)]; return s ? '<i>' + tileHTML(s) + '</i>' : '<i>' + mm + '</i>'; };
-      var hot = mine ? '<i class="hot" style="background:' + (mine.c1 || '#fff') + '22;border:2px solid ' + (mine.c1 || '#ffd24a') + '">' + tileHTML(mine) + '</i>' : '<i class="hot">' + mm + '</i>';
+      var hot = mine ? '<i class="hot">' + tileHTML(mine) + '</i>' : '<i class="hot">' + mm + '</i>';
       tiles = [next(), hot, next(), '<i>' + mm + '</i>', next(), next(), hot.replace('class="hot"', 'class="hot"'), next(), '<i>' + am + '</i>', next()];
       /* 6 columns: row1 = 1 + 2 + 1 + 1 + 1 = 6, row2 = 1 + 2 + 1 + 1 + 1 = 6 */
       tiles = [next(), hot, next(), '<i>' + mm + '</i>', next(), next(), hot, next(), '<i>' + am + '</i>', next()];
@@ -69,7 +72,7 @@
     var av = ''; try { av = avatarSVG(m.avatar, 60); } catch (e) { }
     var nm = E(m.name || 'Manager'), cl = ''; try { cl = team ? E(team.n) : ''; } catch (e) { }
     var mic = '<svg class="pcMic" viewBox="0 0 30 46"><rect x="13.5" y="22" width="3" height="22" fill="#1d1f24"/><rect x="5" y="42" width="20" height="4" rx="2" fill="#111"/><rect x="7" y="1" width="16" height="24" rx="8" fill="#3b3f48"/><g stroke="#9aa3b0" stroke-width=".9"><path d="M7 8h16M7 13h16M7 18h16M15 1v24"/></g><rect x="7" y="23" width="16" height="4" rx="1.5" fill="#e11d2e"/></svg>';
-    return '<div class="pcScene"><span class="pcTag">' + label + '</span>' + (dressing ? '' : '<span class="pcLive"><u></u>LIVE</span>') + '<div class="pcBoard">' + tiles.join('') + '</div>' +
+    return '<div class="pcScene"><span class="pcTag">' + label + '</span>' + (dressing ? '' : '<span class="pcLive"><u></u>LIVE</span>') + '<div class="pcBoard' + (dressing ? ' dr' : ' sheet') + '">' + tiles.join('') + '</div>' +
       '<div class="pcMgr"><div class="pcAv">' + av + '</div></div>' + mic + '<span class="pcBall">⚽</span><span class="pcBottle"></span>' +
       '<div class="pcDesk"><div class="pcL">' + mm + '</div><div class="pcR">' + am + '</div></div><div class="pcPlate">' + nm + (cl ? ' · ' + cl : '') + '</div></div>';
   }

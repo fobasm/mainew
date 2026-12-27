@@ -226,10 +226,10 @@ function hlQuiet(ls, now) {
   return hlNextKey(ls) > ls.minute + 2;
 }
 function hlDelay(ls) {
-  const base = 6520 / ls.speed, now = performance.now();
+  const base = 3300 / ls.speed, now = performance.now();
   if (!HL_MODE || !ls.started) return base;
   if (hlSpKey(ls.sp, now)) return Math.max(base, ls.sp.until + 900 - now);
-  return hlQuiet(ls, now) ? Math.min(base, 330 / Math.sqrt(ls.speed)) : base;
+  return hlQuiet(ls, now) ? Math.min(base, 220 / Math.sqrt(ls.speed)) : base;
 }
 function liveSchedule() {
   const ls = liveState;
@@ -404,7 +404,7 @@ function liveTick() {
           ls.ballHoldUntil = performance.now() + 1800;
           if (e.side === ls.mySide) crowdRoar(); else crowdHush();
           shoutGoal();
-          ls.sp = { type: 'goal', side: e.side, left: e.side === 'h' ? 98 : 2, top: 50, until: performance.now() + 6200 / Math.pow(ls.speed || 1, 0.4), t0: performance.now(), miss: null, gEv: e };           if (!ls.goalAt || performance.now() - ls.goalAt > 3000) { ls.goalAt = performance.now(); ls.goalSide = e.side; }
+          ls.sp = { type: 'goal', side: e.side, left: e.side === 'h' ? 98 : 2, top: 50, until: performance.now() + Math.max(5200, 6200 / Math.pow(ls.speed || 1, 0.4)), t0: performance.now(), miss: null, gEv: e };           if (!ls.goalAt || performance.now() - ls.goalAt > 3000) { ls.goalAt = performance.now(); ls.goalSide = e.side; }
         }
         if (e.type === 'injury') {
           const xi = e.side === 'h' ? ls.ctx.xiH : ls.ctx.xiA;
