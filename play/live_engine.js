@@ -217,6 +217,7 @@ function hlNextKey(ls) {
   return nk;
 }
 function hlSpKey(sp, now) { return !!(sp && now < sp.until + 600 && sp.type !== 'throwin' && sp.type !== 'kickoff' && sp.type !== 'corner'); }
+const L3_DUMMY_EL = { style: {} };
 function l3on() { try { return !!(window.mmLive && mmLive.mode && mmLive.mode() === '3d'); } catch (x) { return false; } }
 function hlQuiet(ls, now) {
   if (l3on()) return false;
@@ -499,7 +500,7 @@ function skipLive() {
     if (!ls.bs) ls.ballY += (ls.ball.ty - ls.ballY) * 0.05;
     const wobX = ls.bs ? 0 : Math.sin(now / 320) * 1.6, wobY = ls.bs ? 0 : Math.cos(now / 410) * 1.6;
     const ballLeft = (1 - ls.ballY / 150) * 100 + wobX, ballTop = ls.ballX + wobY;
-    const ball = $('#liveBall'); if (ball) { ball.style.left = ballLeft + '%'; ball.style.top = ballTop + '%'; }
+    const ball = l3on() ? null : $('#liveBall'); if (ball) { ball.style.left = ballLeft + '%'; ball.style.top = ballTop + '%'; }
     const terr = (ballLeft - 50) / 50;
     ls.shapeShift = (ls.shapeShift || 0) + (terr * 11 - (ls.shapeShift || 0)) * 0.012;
     const sentOff = pid => ls.ctx.ev.some(e => e._shown && e.type === 'card' && e.card === 'red' && e.scorer === pid);
@@ -507,7 +508,7 @@ function skipLive() {
     const drawSide = (coords, prefix, away) => {
       const xiArr = prefix === 'h' ? ls.ctx.xiH : ls.ctx.xiA;
       coords.forEach((cc, i) => {
-        const el = $('#lv-' + prefix + i); if (!el) return;
+        const el = l3on() ? L3_DUMMY_EL : $('#lv-' + prefix + i); if (!el) return;
         const pl = xiArr[i];
         if (pl && sentOff(pl.id)) { el.style.opacity = '0.3'; el.style.pointerEvents = 'none'; el.style.filter = 'grayscale(1)'; { const qs = ls.pos[prefix + i] || (ls.pos[prefix + i] = { x: 50, y: 50 }); lmMove(ls, prefix + i, qs, 52 / 1.05, -3 / 0.68, 'off', prefix, i, pl, 0.5); el.style.left = qs.x + '%'; el.style.top = qs.y + '%'; } return; }
         if (injKey === (prefix + i)) { el.style.opacity = '1'; el.style.pointerEvents = 'none'; el.style.filter = 'none'; el.style.transform = (away ? 'scaleY(-1) ' : '') + 'rotate(' + (away ? -90 : 90) + 'deg)'; return; }

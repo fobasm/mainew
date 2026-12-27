@@ -522,7 +522,7 @@
   /* ------------------------------------------------------------------ per-frame render */
   GL3.render = function (ls, L, now, people, ball, shk, W, H, dprEff) {
     var r = R.r, cam = R.cam, gl = R.gl;
-    var cw = R.wrap.clientWidth, ch = R.wrap.clientHeight;
+    var szc = (typeof l3sz === 'function') ? l3sz(R.wrap) : [R.wrap.clientWidth, R.wrap.clientHeight], cw = szc[0], ch = szc[1];
     var pr = Math.min(window.devicePixelRatio || 1, 2) * R.q;
     if (R.pw !== cw || R.ph !== ch || R.ppr !== pr) { r.setPixelRatio(pr); r.setSize(cw, ch, false); R.pw = cw; R.ph = ch; R.ppr = pr; cam.aspect = cw / ch; cam.updateProjectionMatrix(); }
     var dt = R.lastT ? Math.min(0.1, Math.max(0.004, (now - R.lastT) / 1000)) : 0.016; R.lastT = now;
