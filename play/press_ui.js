@@ -1,64 +1,204 @@
-/* Press conference scene: manager profile, microphone, sponsor board backdrop with MM + Amagemu logos. Decorates the existing modal; no game logic touched. */
+/* Press conference + team talk redesign (test-host only). Compact colourful cards, bright sponsor-board scene.
+   Overrides showPressConference / showTeamTalk / postMatchPress from game2.js; falls back to the originals on any error. */
 (function () {
-  if (window.__pressUI) return; window.__pressUI = 1;
+  if (window.__pressUI2) return; window.__pressUI2 = 1;
   var css = document.createElement('style'); css.textContent =
-  '.pcScene{position:relative;margin:0 0 12px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0b1220,#16233b);border:1px solid rgba(255,255,255,.12);height:150px}' +
-  '.pcBoard{position:absolute;inset:26px 0 34px 0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;opacity:.95}' +
-  '.pcBoard i{display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035)}' +
-  '.pcBoard i:nth-child(odd){background:rgba(255,255,255,.07)}' +
-  '.pcBoard img,.pcBoard svg{max-height:24px;max-width:80%;width:auto;height:24px;object-fit:contain;border-radius:5px;display:block}' +
-  '.pcBoard b{font:800 10px/1 var(--head,sans-serif);letter-spacing:.08em;color:#fff;opacity:.85;text-transform:uppercase}' +
-  '.pcShade{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 40%,rgba(0,0,0,.55))}' +
-  '.pcMgr{z-index:3;position:absolute;left:12px;bottom:6px;display:flex;align-items:flex-end;gap:10px}' +
-  '.pcAv{margin-bottom:22px;width:62px;height:62px;border-radius:50%;overflow:hidden;border:2px solid #fff;background:#223;box-shadow:0 4px 14px rgba(0,0,0,.5);flex:0 0 62px}' +
-  '.pcAv svg,.pcAv img{width:100%;height:100%;display:block}' +
-  '.pcName{padding:0 0 9px;text-shadow:0 1px 4px #000;min-width:0}' +
-  '.pcName strong{display:block;font:800 14px/1.1 var(--head,sans-serif);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}' +
-  '.pcName span{display:block;font:600 10.5px/1.3 var(--body,sans-serif);color:#cfd8e6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}' +
-  '.pcDesk{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,#3a2a1c,#1d140c);border-top:2px solid #6b4c2e}' +
-  '.pcMic{position:absolute;right:26px;bottom:12px;width:46px;height:74px;z-index:4;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}' +
-  '.pcLive{position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:99px;font:800 9.5px var(--head,sans-serif);letter-spacing:.1em;color:#fff}' +
-  '.pcLive u{width:7px;height:7px;border-radius:50%;background:#ff3b30;animation:pcb 1.1s infinite}@keyframes pcb{50%{opacity:.25}}' +
-  '.pcTitle{position:absolute;left:12px;top:8px;font:800 9.5px var(--head,sans-serif);letter-spacing:.12em;color:#ffd24a;text-transform:uppercase;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:99px}' +
-  '@media (max-height:480px){.pcBoard{top:22px}.pcScene{height:96px}.pcAv{margin-bottom:12px;width:44px;height:44px;flex-basis:44px}.pcBoard{bottom:24px}.pcDesk{height:24px}.pcBoard img,.pcBoard svg{height:16px;max-height:16px}.pcMic{height:54px;width:34px;bottom:8px}.pcName strong{font-size:12px}.pcName span{display:none}.pcMgr{bottom:3px}.pcName{padding-bottom:3px}.pcTitle,.pcLive{top:5px}}';
+    '#modal.pcm{width:min(430px,100%)}#modal.pcm header{padding:8px 12px}#modal.pcm header h3{font-size:15px}#modal.pcm .body{padding:8px 10px 6px}#modal.pcm footer{padding:7px 10px}' +
+    '.pcScene{position:relative;border-radius:12px;overflow:hidden;height:136px;background:linear-gradient(135deg,#2a79ff 0%,#59b4ff 48%,#1d5be0 100%);border:1px solid rgba(255,255,255,.35);box-shadow:0 4px 14px rgba(0,0,0,.35)}' +
+    '.pcScene:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.13) 0 14px,transparent 14px 46px)}' +
+    '.pcBoard{position:absolute;left:0;right:0;top:24px;bottom:40px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:3px;padding:0 4px}' +
+    '.pcBoard i{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:5px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.25);padding:2px}' +
+    '.pcBoard i.hot{grid-column:span 2}' +
+    '.pcBoard img,.pcBoard svg{max-height:100%;max-width:100%;height:24px;width:auto;object-fit:contain;display:block;border-radius:4px}' +
+    '.pcBoard b{font:800 9px/1.05 var(--head,system-ui);letter-spacing:.04em;color:#0b2a66;text-transform:uppercase;text-align:center}' +
+    '.pcTag{position:absolute;left:8px;top:6px;z-index:5;font:800 9px var(--head,system-ui);letter-spacing:.12em;color:#fff;background:#ff3b30;padding:3px 8px;border-radius:99px;text-transform:uppercase}' +
+    '.pcLive{position:absolute;right:8px;top:6px;z-index:5;display:flex;align-items:center;gap:5px;background:rgba(10,20,50,.7);padding:3px 8px;border-radius:99px;font:800 9px var(--head,system-ui);letter-spacing:.1em;color:#fff}.pcLive u{width:6px;height:6px;border-radius:50%;background:#ff3b30;animation:pcb 1.1s infinite}@keyframes pcb{50%{opacity:.25}}' +
+    '.pcDesk{position:absolute;left:0;right:0;bottom:0;height:42px;background:linear-gradient(180deg,#1b3d9a,#0f2566);border-top:3px solid #ffd24a;z-index:3}' +
+    '.pcDesk .pcL,.pcDesk .pcR{position:absolute;bottom:5px;height:20px;display:flex;align-items:center;gap:6px}.pcDesk .pcL{left:8px}.pcDesk .pcR{right:8px}.pcDesk img{height:20px;width:auto;border-radius:4px;display:block}' +
+    '.pcDesk b{font:800 8.5px var(--head,system-ui);letter-spacing:.1em;color:#fff;opacity:.9}' +
+    '.pcMgr{position:absolute;left:50%;transform:translateX(-50%);bottom:30px;z-index:2;display:flex;flex-direction:column;align-items:center}' +
+    '.pcAv{width:60px;height:60px;border-radius:50%;overflow:hidden;border:3px solid #fff;background:#cfe3ff;box-shadow:0 3px 10px rgba(0,0,0,.4)}.pcAv svg,.pcAv img{width:100%;height:100%;display:block}' +
+    '.pcPlate{position:absolute;left:50%;transform:translateX(-50%);bottom:5px;z-index:4;background:#fff;color:#0b2a66;border-radius:4px;padding:1px 8px;font:800 10px/1.5 var(--head,system-ui);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(0,0,0,.4)}' +
+    '.pcMic{position:absolute;z-index:4;left:calc(50% + 24px);bottom:36px;width:30px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}' +
+    '.pcBall{position:absolute;z-index:4;left:calc(50% - 74px);bottom:34px;font-size:22px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}' +
+    '.pcBottle{position:absolute;z-index:4;left:calc(50% + 62px);bottom:41px;width:11px;height:24px;border-radius:4px 4px 3px 3px;background:linear-gradient(180deg,#ff8a1f,#e5560a);border-top:5px solid #fff}' +
+    '.pcQ{display:flex;gap:8px;align-items:flex-start;margin:9px 0 8px}.pcRep{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px}.pcRep span{width:30px;height:30px;border-radius:50%;background:#ffd24a;display:flex;align-items:center;justify-content:center;font-size:16px}.pcRep em{font:700 8.5px var(--body,system-ui);color:var(--dim);font-style:normal;max-width:48px;text-align:center;line-height:1.1}' +
+    '.pcBub{position:relative;flex:1;background:#eef4ff;color:#0f1c3a;border-radius:4px 12px 12px 12px;padding:7px 10px;font:700 13px/1.3 var(--body,system-ui)}' +
+    '.pcOpts{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
+    '.pcOpt{position:relative;text-align:left;border:1.5px solid var(--c);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,#0f1626),#0f1626);border-radius:10px;padding:6px 7px 6px 7px;color:#fff;display:flex;gap:6px;align-items:flex-start;min-height:54px;cursor:pointer;font:inherit}' +
+    '.pcOpt:active{transform:scale(.97)}.pcOpt .ic{flex:0 0 26px;width:26px;height:26px;border-radius:8px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:15px}' +
+    '.pcOpt .tx{min-width:0;flex:1}.pcOpt .tg{display:block;font:800 8.5px var(--head,system-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--c);filter:brightness(1.35)}' +
+    '.pcOpt .lb{display:block;font:700 11.5px/1.22 var(--body,system-ui);margin-top:1px}.pcOpt .ht{display:block;font:500 9.5px/1.2 var(--body,system-ui);color:#aeb8cc;margin-top:2px}' +
+    '@media (max-width:360px){.pcOpts{grid-template-columns:1fr}}' +
+    '@media (max-height:480px){.pcBoard b{font-size:7px}.pcScene{height:96px}.pcBoard{top:20px;bottom:30px}.pcBoard img,.pcBoard svg{height:16px}.pcDesk{height:30px}.pcAv{width:42px;height:42px;border-width:2px}.pcMgr{bottom:22px}.pcPlate{font-size:8.5px;bottom:3px}.pcMic{height:34px;width:22px;bottom:26px;left:calc(50% + 18px)}.pcBall{font-size:16px;bottom:24px}.pcBottle{display:none}.pcOpt{min-height:44px}.pcOpt .ht{display:none}.pcQ{margin:6px 0}.pcBub{font-size:12px;padding:5px 8px}}';
   document.head.appendChild(css);
 
-  function sponsorHTML() {
-    try { var s = me().currentSponsor; if (s) return '<span onerror="this.remove()">' + sponsorLogoSVG(s, 24).replace('<img ', '<img onerror="this.style.display=\'none\'" ') + '</span>'; } catch (e) {}
-    return '';
+  var TONE = {
+    confident: { n: 'Confident', c: '#22c55e', i: '💪' }, humble: { n: 'Humble', c: '#3b82f6', i: '🙏' }, fiery: { n: 'Fiery', c: '#ef4444', i: '🔥' },
+    cool: { n: 'Cool', c: '#94a3b8', i: '😎' }, fans: { n: 'For the fans', c: '#a855f7', i: '📣' }, tactical: { n: 'Tactical', c: '#06b6d4', i: '📋' },
+    joke: { n: 'Joker', c: '#f5b301', i: '😂' }, bold: { n: 'Bold', c: '#f97316', i: '🎯' }
+  };
+  function pk(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function E(x) { try { return esc(x); } catch (e) { return String(x).replace(/[&<>"]/g, ''); } }
+
+  /* ---------- scene ---------- */
+  function tileHTML(s) {
+    var inner = '';
+    try { inner = sponsorLogoSVG(s, 24).replace('<img ', '<img onerror="this.outerHTML=\'<b>' + E(s.name).replace(/[\'"]/g, '') + '</b>\'" '); } catch (e) { inner = '<b>' + E(s.name) + '</b>'; }
+    return inner;
   }
-  function build(label) {
-    var m = {}, s = null, c = null; try { m = G.manager || {}; } catch (e) {}
-    try { s = me().currentSponsor; c = me(); } catch (e) {}
-    var cells = [], sp = '';
-    try { if (s) sp = sponsorLogoSVG(s, 24).replace('<img ', '<img onerror="this.outerHTML=\'<b>' + esc(s.name).replace(/&#39;|\'/g, '') + '</b>\'" '); } catch (e) {}
-    var mm = '<img src="mm-logo.jpg" alt="MM" onerror="this.outerHTML=\'<b>Mzansi Manager</b>\'">';
-    var am = '<img src="img/amagemu-studios-white.webp" alt="Amagemu" onerror="this.outerHTML=\'<b>Amagemu</b>\'">';
-    var nm = s ? '<b>' + esc(s.name) + '</b>' : '';
-    var pat = [sp || mm, mm, am, sp || am, am, sp || mm, mm, sp || am];
-    if (!s) pat = [mm, am, mm, am, am, mm, am, mm];
-    var av = ''; try { av = avatarSVG(m.avatar, 62); } catch (e) {}
-    var club = ''; try { club = G.teams[G.myTeam].n || ''; } catch (e) {}
-    var mic = '<svg class="pcMic" viewBox="0 0 46 74"><rect x="21" y="30" width="4" height="44" fill="#222"/><rect x="10" y="68" width="26" height="6" rx="3" fill="#111"/><rect x="14" y="2" width="18" height="34" rx="9" fill="#2b2f36"/><rect x="14" y="2" width="18" height="34" rx="9" fill="none" stroke="#9aa3b0" stroke-width="1.5"/><g stroke="#6d7684" stroke-width="1"><path d="M14 10h18M14 16h18M14 22h18M14 28h18"/><path d="M23 2v34"/></g><rect x="14" y="36" width="18" height="6" rx="2" fill="#c81e24"/></svg>';
-    return '<div class="pcScene"><div class="pcBoard">' + pat.map(function (x) { return '<i>' + x + '</i>'; }).join('') + '</div><div class="pcShade"></div>' +
-      '<div class="pcTitle">' + label + '</div><div class="pcLive"><u></u>LIVE</div>' +
-      '<div class="pcMgr"><div class="pcAv">' + av + '</div><div class="pcName"><strong>' + esc(m.name || 'Manager') + '</strong><span>' + esc(club ? club + ' manager' : 'Manager') + '</span></div></div>' +
-      mic + '<div class="pcDesk"></div></div>';
+  function scene(label, dressing) {
+    var m = {}, mine = null, team = null, list = [];
+    try { m = G.manager || {}; } catch (e) { }
+    try { mine = me().currentSponsor; team = G.teams[G.myTeam]; } catch (e) { }
+    try { list = (typeof SPONSORS !== 'undefined' ? SPONSORS : []).filter(function (s) { return !mine || s.name !== mine.name; }); } catch (e) { }
+    var mm = '<img src="mm-logo.jpg" alt="MM" onerror="this.outerHTML=\'<b>MZANSI MANAGER</b>\'">', am = '<img src="img/amagemu-studios-white.webp" alt="" style="background:#0f2566;padding:2px 4px" onerror="this.outerHTML=\'<b>AMAGEMU</b>\'">';
+    var tiles = [];
+    if (dressing) {
+      var c1 = (team && team.c1) || '#c0392b', c2 = (team && team.c2) || '#fff';
+      for (var q = 0; q < 12; q++) tiles.push('<i style="background:' + (q % 3 === 0 ? c1 : q % 3 === 1 ? '#fff' : c2) + ';color:#000"><b style="color:' + (q % 3 === 1 ? '#0b2a66' : '#fff') + '">' + (q % 2 ? '⚽' : (team ? E(team.s || team.n) : 'TEAM')) + '</b></i>');
+    } else {
+      var sh = shuffle(list), k = 0;
+      var next = function () { var s = sh[k++ % Math.max(1, sh.length)]; return s ? '<i>' + tileHTML(s) + '</i>' : '<i>' + mm + '</i>'; };
+      var hot = mine ? '<i class="hot" style="background:' + (mine.c1 || '#fff') + '22;border:2px solid ' + (mine.c1 || '#ffd24a') + '">' + tileHTML(mine) + '</i>' : '<i class="hot">' + mm + '</i>';
+      tiles = [next(), hot, next(), '<i>' + mm + '</i>', next(), next(), hot.replace('class="hot"', 'class="hot"'), next(), '<i>' + am + '</i>', next()];
+      /* 6 columns: row1 = 1 + 2 + 1 + 1 + 1 = 6, row2 = 1 + 2 + 1 + 1 + 1 = 6 */
+      tiles = [next(), hot, next(), '<i>' + mm + '</i>', next(), next(), hot, next(), '<i>' + am + '</i>', next()];
+    }
+    var av = ''; try { av = avatarSVG(m.avatar, 60); } catch (e) { }
+    var nm = E(m.name || 'Manager'), cl = ''; try { cl = team ? E(team.n) : ''; } catch (e) { }
+    var mic = '<svg class="pcMic" viewBox="0 0 30 46"><rect x="13.5" y="22" width="3" height="22" fill="#1d1f24"/><rect x="5" y="42" width="20" height="4" rx="2" fill="#111"/><rect x="7" y="1" width="16" height="24" rx="8" fill="#3b3f48"/><g stroke="#9aa3b0" stroke-width=".9"><path d="M7 8h16M7 13h16M7 18h16M15 1v24"/></g><rect x="7" y="23" width="16" height="4" rx="1.5" fill="#e11d2e"/></svg>';
+    return '<div class="pcScene"><span class="pcTag">' + label + '</span>' + (dressing ? '' : '<span class="pcLive"><u></u>LIVE</span>') + '<div class="pcBoard">' + tiles.join('') + '</div>' +
+      '<div class="pcMgr"><div class="pcAv">' + av + '</div></div>' + mic + '<span class="pcBall">⚽</span><span class="pcBottle"></span>' +
+      '<div class="pcDesk"><div class="pcL">' + mm + '</div><div class="pcR">' + am + '</div></div><div class="pcPlate">' + nm + (cl ? ' · ' + cl : '') + '</div></div>';
   }
-  function decorate() {
-    var md = document.getElementById('modal'); if (!md) return;
-    var h = md.querySelector('header h3'); if (!h) return;
-    var t = (h.textContent || '').trim();
-    var body = md.querySelector('.body'); if (!body) return;
-    if (!/press conference/i.test(t)) return;
-    if (body.querySelector('.pcScene')) return;
-    var pre = /pre-match/i.test(t);
-    body.insertAdjacentHTML('afterbegin', build(pre ? 'Pre-match press' : 'Post-match press'));
+  function optCard(o, idx) {
+    var t = TONE[o.t] || TONE.cool;
+    return '<button class="pcOpt" data-o="' + idx + '" style="--c:' + t.c + '"><span class="ic">' + (o.i || t.i) + '</span><span class="tx"><span class="tg">' + (o.tag || t.n) + '</span><span class="lb">' + E(o.l) + '</span>' + (o.h ? '<span class="ht">' + E(o.h) + '</span>' : '') + '</span></button>';
   }
-  function start() {
-    var md = document.getElementById('modal'); if (!md) return setTimeout(start, 400);
-    new MutationObserver(decorate).observe(md, { childList: true, subtree: false });
-    decorate();
+  function open(title, label, qHtml, opts, skipId, skipLabel, onPick, onSkip, dressing, rep) {
+    openModal(title, scene(label, dressing) + qHtml + '<div class="pcOpts">' + opts.map(optCard).join('') + '</div>', '<button class="btn ghost sm" id="' + skipId + '">' + skipLabel + '</button>');
+    var md = document.getElementById('modal'); if (md) md.classList.add('pcm');
+    document.querySelectorAll('.pcOpt').forEach(function (b) { b.onclick = function () { onPick(opts[+b.dataset.o]); }; });
+    var sk = document.getElementById(skipId); if (sk) sk.onclick = onSkip;
   }
-  start();
+  function qBlock(text, outlet) {
+    var o = outlet || pk(['SuperSport', 'Kick Off Daily', 'Radio Sports', 'The Sunday Paper', 'Pitch Report', 'Soccer Zone']);
+    return '<div class="pcQ"><div class="pcRep"><span>🎙️</span><em>' + E(o) + '</em></div><div class="pcBub">' + E(text) + '</div></div>';
+  }
+
+  /* ---------- pre-match press ---------- */
+  var PRE = [
+    { q: 'How are you feeling about today\'s match?', a: [
+      { l: 'We are going out there to win it.', t: 'confident', m: 0.3, i: '💪' }, { l: 'It will be a tough, even game.', t: 'humble', m: 0.1, i: '🤝' },
+      { l: 'I will let the football do the talking.', t: 'cool', m: 0.15, i: '🤐' }, { l: 'We are hungry. Bring it on!', t: 'fiery', m: 0.4, i: '🔥' }, { l: 'My wife says I am already the best manager.', t: 'joke', m: 0.2, i: '😂' }] },
+    { q: 'What is your message to the fans before kick-off?', a: [
+      { l: 'Be our twelfth man today!', t: 'fans', m: 0.3, i: '📣' }, { l: 'Thank you. We will give everything.', t: 'humble', m: 0.2, i: '🙏' },
+      { l: 'Judge us at full-time, not before.', t: 'cool', m: 0.1, i: '😎' }, { l: 'Come loud — the noise wins us points.', t: 'fiery', m: 0.35, i: '🥁' }] },
+    { q: 'Any thoughts on the opposition?', a: [
+      { l: 'We respect them, but we fear no one.', t: 'confident', m: 0.25, i: '🛡️' }, { l: 'We have studied them. We know their weaknesses.', t: 'tactical', m: 0.3, i: '📋' },
+      { l: 'I do not talk about other teams.', t: 'cool', m: 0.12, i: '🚫' }, { l: 'They should be worried about us.', t: 'bold', m: function () { return Math.random() < 0.6 ? 0.55 : -0.25; }, i: '🎯', h: 'Risky' }] },
+    { q: 'Is there pressure on you right now?', a: [
+      { l: 'Pressure is a privilege.', t: 'confident', m: 0.3, i: '👑' }, { l: 'I am only focused on my players.', t: 'humble', m: 0.15, i: '👥' },
+      { l: 'Ask me after the game.', t: 'cool', m: 0.1, i: '⏳' }, { l: 'Not at all. I am enjoying every minute.', t: 'joke', m: 0.2, i: '😄' }] },
+    { q: 'Any injury worries or team news?', a: [
+      { l: 'Everyone is fit and ready.', t: 'confident', m: 0.25, i: '✅' }, { l: 'We are managing a few knocks.', t: 'humble', m: 0.1, i: '🩹' },
+      { l: 'You will see the team at kick-off.', t: 'cool', m: 0.12, i: '🤫' }, { l: 'Selection headaches — the best kind.', t: 'tactical', m: 0.3, i: '🧠' }] },
+    { q: 'Are the players in good spirits?', a: [
+      { l: 'The mood in camp is superb.', t: 'confident', m: 0.3, i: '😁' }, { l: 'They trained hard all week.', t: 'humble', m: 0.2, i: '🏃' },
+      { l: 'They know exactly what is at stake.', t: 'tactical', m: 0.2, i: '🎯' }, { l: 'That stays in the dressing room.', t: 'cool', m: 0.1, i: '🚪' }] },
+    { q: 'Your tactics have been questioned lately. Your reaction?', a: [
+      { l: 'Results will answer the critics.', t: 'confident', m: 0.3, i: '🏆' }, { l: 'I back my system 100%.', t: 'tactical', m: 0.25, i: '🧩' },
+      { l: 'Fair criticism. We keep learning.', t: 'humble', m: 0.15, i: '📚' }, { l: 'Critics do not play the game.', t: 'fiery', m: function () { return Math.random() < 0.55 ? 0.5 : -0.3; }, i: '🗯️', h: 'Risky' }] },
+    { q: 'What would a win today mean for the club?', a: [
+      { l: 'Momentum. Everything starts today.', t: 'confident', m: 0.3, i: '🚀' }, { l: 'Three points. Nothing else matters.', t: 'tactical', m: 0.25, i: '3️⃣' },
+      { l: 'The world to our supporters.', t: 'fans', m: 0.3, i: '❤️' }, { l: 'One game at a time.', t: 'cool', m: 0.15, i: '🧊' }] }
+  ];
+  function pre(oppName, onDone) {
+    var Q = pk(PRE), opts = shuffle(Q.a).slice(0, 4);
+    var finish = function (tone) { closeModal(); onDone(tone); };
+    open('Pre-match press', 'Pre-match press', qBlock(Q.q.replace('the opposition', oppName ? oppName : 'the opposition')), opts, 'pressSkip', 'No comment',
+      function (o) { var mood = typeof o.m === 'function' ? o.m() : o.m; finish({ key: o.t, label: o.l, mood: mood }); },
+      function () { finish({ key: 'skip', label: 'No comment', mood: 0 }); });
+  }
+
+  /* ---------- team talk ---------- */
+  function talk(myOverall, oppOverall, onDone) {
+    var gap = myOverall - oppOverall, star = '';
+    try { var sq = me().squad.slice().sort(function (a, b) { return (b.rating || b.ovr || 0) - (a.rating || a.ovr || 0); }); star = sq[0] ? (sq[0].name || '').split(' ').slice(-1)[0] : ''; } catch (e) { }
+    var all = [
+      { k: 'calm', l: 'Calm & Focused', h: 'A steady, reliable word.', d: 0.4, t: 'cool', i: '🧘' },
+      { k: 'fireup', l: 'Fire Them Up', h: gap >= 8 ? 'Risky — you are big favourites.' : 'Rouse the troops.', d: gap >= 8 ? -0.4 : 1.3, t: 'fiery', i: '🔥' },
+      { k: 'underdog', l: 'Underdog Talk', h: gap <= -8 ? 'Nobody gives you a chance.' : 'Will not land — you are stronger.', d: gap <= -8 ? 1.3 : 0.2, t: 'bold', i: '🐺' },
+      { k: 'fans', l: 'Do It For The Fans', h: 'Remember who you play for.', d: 0.7, t: 'fans', i: '📣' },
+      { k: 'express', l: 'Express Yourselves', h: 'Play with freedom and flair.', d: gap >= 0 ? 0.9 : 0.3, t: 'confident', i: '✨' },
+      { k: 'compact', l: 'Stay Compact', h: 'Defend deep, hit them on the break.', d: gap <= -3 ? 1.0 : 0.3, t: 'tactical', i: '🧱' },
+      { k: 'hairdryer', l: 'The Hairdryer', h: 'Shout! Could fire them up… or backfire.', d: null, t: 'fiery', i: '😤' },
+      { k: 'star', l: star ? 'Back ' + star : 'Back Your Stars', h: 'Tell your best player this is his day.', d: 0.6, t: 'humble', i: '⭐' },
+      { k: 'joke', l: 'Lighten The Mood', h: 'A joke to calm the nerves.', d: gap <= 0 ? 0.8 : 0.5, t: 'joke', i: '😂' }
+    ];
+    var pickd = shuffle(all.filter(function (x) { return x.k !== 'calm'; })).slice(0, 5); pickd.unshift(all[0]);
+    var opts = pickd.map(function (x) { return { l: x.l, h: x.h, t: x.t, i: x.i, tag: x.k === 'hairdryer' ? 'Risky' : null, x: x }; });
+    var finish = function (o) { closeModal(); onDone(o); };
+    open('Team talk', 'Dressing room', '<div class="pcQ" style="margin:8px 0 6px"><div class="pcBub" style="border-radius:12px">The dressing room is quiet. What do you say to the players?</div></div>', opts, 'talkSkip', 'Say nothing',
+      function (o) { var x = o.x, d = x.d; if (d == null) d = Math.random() < 0.55 ? 1.6 : -0.8; finish({ key: x.k, label: x.l, hint: x.h, delta: d }); },
+      function () { finish({ key: 'skip', label: 'Nothing said', delta: 0 }); }, true);
+  }
+
+  /* ---------- post-match press ---------- */
+  function post(m, done) {
+    if (!m || m.forfeit || (m.h !== G.myTeam && m.a !== G.myTeam)) { done(); return; }
+    var mine = m.h === G.myTeam ? m.hg : m.ag, theirs = m.h === G.myTeam ? m.ag : m.hg, gd = mine - theirs;
+    if (!(Math.abs(gd) >= 3 || (gd < 0 && rnd() < 0.6) || rnd() < 0.3)) { done(); return; }
+    var t = me(), st = stadiumOf(t), opp = G.teams[m.h === G.myTeam ? m.a : m.h];
+    var played = Object.keys(m.rt || {}).map(Number).map(function (id) { return t.squad.find(function (p) { return p.id === id; }); }).filter(Boolean);
+    var star = m.potm && t.squad.find(function (p) { return p.id === m.potm.id; });
+    var squad = function (v, txt) { (played.length ? played : t.squad).forEach(function (p) { moodAddEv(p, 'press', v, 3, txt); }); };
+    var board = function (d) { G.board = clamp((G.board != null ? G.board : 62) + d, 0, 100); };
+    var fans = function (d) { st.loyalty = clamp((st.loyalty != null ? st.loyalty : 50) + d, 0, 100); };
+    var Q, A;
+    if (gd > 0) {
+      Q = pk(['A good result against ' + opp.s + '. What was the difference today?', 'Three points! How satisfying is that?', 'You made it look easy. Is it?']);
+      A = [
+        { l: 'The players were fantastic. All the credit goes to them.', t: 'humble', f: function () { squad(3, 'Pleased to be praised in public'); board(0.5); } },
+        star ? { l: star.name + ' was outstanding today.', t: 'fans', i: '⭐', f: function () { moodAddEv(star, 'press', 7, 4, 'Delighted by the manager\'s praise'); board(0.5); } } : { l: 'We worked hard on the training pitch all week.', t: 'tactical', f: function () { squad(1, 'Pleased with the manager\'s words'); board(0.5); } },
+        { l: 'Good, but there is a lot more to do.', t: 'cool', f: function () { board(1.5); fans(1); } },
+        { l: 'This one is for our supporters.', t: 'fans', f: function () { fans(2); board(0.3); } },
+        { l: 'The plan worked to perfection.', t: 'tactical', f: function () { board(1); squad(1, 'Proud the plan worked'); } },
+        { l: 'We are title contenders — write that down!', t: 'bold', f: function () { if (Math.random() < 0.55) { fans(2); board(0.3); } else { board(-1); squad(-1, 'Uneasy about the big talk'); } }, h: 'Risky' }];
+    } else if (gd === 0) {
+      Q = pk(['A draw with ' + opp.s + '. Are you satisfied?', 'A share of the spoils. Fair result?']);
+      A = [
+        { l: 'We deserved more than a point.', t: 'confident', f: function () { squad(2, 'Backed by the manager'); board(-0.5); } },
+        { l: 'A point is a point. We move on.', t: 'cool', f: function () { board(0.5); } },
+        { l: 'We must be sharper in front of goal.', t: 'tactical', f: function () { squad(-1, 'Stung by the manager\'s criticism'); board(1); } },
+        { l: 'Credit to ' + opp.s + ', they were good.', t: 'humble', f: function () { board(0.5); fans(-0.3); } },
+        { l: 'Some decisions did not go our way.', t: 'fiery', f: function () { squad(1, 'Pleased the manager has their back'); board(-1.2); fans(-0.5); }, h: 'Risky' }];
+    } else {
+      Q = pk(['A defeat at the hands of ' + opp.s + '. What went wrong?', 'The fans are disappointed. What do you say to them?']);
+      A = [
+        { l: 'That one is on me. I will fix it.', t: 'humble', f: function () { squad(2, 'Grateful that the manager took the blame'); board(1); fans(0.5); } },
+        { l: 'The players let themselves and the fans down.', t: 'fiery', f: function () { squad(-3, 'Hurt by the manager\'s public criticism'); board(0.5); } },
+        { l: 'The referee made some big mistakes today.', t: 'bold', f: function () { squad(1, 'Pleased the manager has their back'); board(-2); fans(-1); }, h: 'Risky' },
+        { l: 'Credit to ' + opp.s + '. We move on quickly.', t: 'cool', f: function () { board(0.5); } },
+        { l: 'We need reinforcements in January.', t: 'tactical', f: function () { board(-1); squad(1, 'Encouraged by talk of signings'); } },
+        { l: 'Stay with us — this team will bounce back.', t: 'fans', f: function () { fans(1.2); board(0.2); } }];
+    }
+    var opts = shuffle(A).slice(0, 5);
+    open('Post-match press', 'Post-match press', qBlock(Q), opts, 'ppSkip', 'No comment',
+      function (o) { closeModal(); try { o.f(); } catch (e) { console.error(e); } try { news(G, 'career', 'After the ' + mine + '–' + theirs + ' result vs ' + opp.s + ': "' + o.l + '"'); } catch (e) { } try { save(); } catch (e) { } done(); },
+      function () { closeModal(); done(); });
+  }
+
+  /* ---------- install, with graceful fallback ---------- */
+  function wrap(name, fn) {
+    var orig = window[name]; if (typeof orig !== 'function') return;
+    window[name] = function () { try { return fn.apply(this, arguments); } catch (e) { try { console.error('press_ui', e); } catch (x) { } return orig.apply(this, arguments); } };
+  }
+  function install() {
+    if (typeof openModal !== 'function' || typeof showPressConference !== 'function') return setTimeout(install, 300);
+    wrap('showPressConference', pre); wrap('showTeamTalk', talk); wrap('postMatchPress', post);
+  }
+  install();
 })();

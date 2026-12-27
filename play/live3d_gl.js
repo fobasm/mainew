@@ -173,9 +173,16 @@
     R.stands = {};
     var S = typeof L3STANDS !== 'undefined' ? L3STANDS : null;
     var bodyGeo = new T.BoxGeometry(0.46, 0.6, 0.34), headGeo = new T.SphereGeometry(0.17, 6, 4);
-    var uni = { uTime: { value: 0 }, uJump: { value: 0 } };
+    var uni = { uTime: { value: 0 }, uJump: { value: 0 }, uStH: { value: 0 }, uStA: { value: 0 }, uArH: { value: 0 }, uArA: { value: 0 }, uClH: { value: 0 }, uClA: { value: 0 }, uJH: { value: 0 }, uJA: { value: 0 } };
     R.crowdU = uni;
-    var patch = function (m) { m.onBeforeCompile = function (sh) { sh.uniforms.uTime = uni.uTime; sh.uniforms.uJump = uni.uJump; sh.vertexShader = 'uniform float uTime;uniform float uJump;attribute float aPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += abs(sin(uTime*3.0+aPh*6.28))*(0.05+uJump*0.34) + max(0.0, sin(uTime*1.1 - instanceMatrix[3].x*0.05))*0.0;'); }; return m; };
+    var CROWD_HEAD = 'uniform float uTime;uniform float uJump;uniform float uStH;uniform float uStA;uniform float uArH;uniform float uArA;uniform float uClH;uniform float uClA;uniform float uJH;uniform float uJA;attribute float aPh;attribute float aTm;\n';
+    var CROWD_CODE = {
+      body: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); transformed.y = transformed.y*(1.0+0.45*stand)+0.13*stand+bob;',
+      head: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); transformed.y += 0.27*stand+bob;',
+      arm: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); float up = mix(uArH,uArA,aTm); float cl = mix(uClH,uClA,aTm)*(1.0-up); float sc = max(0.0001, up*(0.85+0.25*sin(uTime*7.0+aPh*6.28)) + cl*0.5); transformed.y = 0.2 + (transformed.y-0.2)*sc; transformed.x *= mix(1.0, 0.2+0.8*abs(sin(uTime*10.0+aPh*6.28)), cl); transformed.z += cl*0.2; transformed.y += 0.13*stand+bob;',
+      flag: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float up = mix(uArH,uArA,aTm); transformed.z += sin(uTime*6.0+position.x*7.0+aPh*6.28)*(0.08+0.12*up)*position.x; transformed.y += 0.13*stand + abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34) + up*0.5;'
+    };
+    var patch = function (m, kind) { m.onBeforeCompile = function (sh) { for (var k in uni) sh.uniforms[k] = uni[k]; sh.vertexShader = CROWD_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n ' + CROWD_CODE[kind || 'body']); }; return m; };
     ['N', 'S', 'W', 'E'].forEach(function (id) {
       var st = S[id], grp = new T.Group();
       var P0 = st(0, 0), P1 = st(1, 0), P2 = st(1, 1), P3 = st(0, 1);
@@ -187,21 +194,77 @@
       var wall = function (a, b) { var g2 = new T.BufferGeometry(), A = st(a[0], a[1]), B = st(b[0], b[1]); var ps = [A[0], 0, -A[2], B[0], 0, -B[2], B[0], B[1], -B[2], A[0], 0, -A[2], B[0], B[1], -B[2], A[0], A[1], -A[2]]; g2.setAttribute('position', new T.Float32BufferAttribute(ps, 3)); g2.computeVertexNormals(); var m = new T.Mesh(g2, mat('#10161f', { side: T.DoubleSide })); grp.add(m); };
       wall([0, 1], [1, 1]); wall([0, 0], [0, 1]); wall([1, 0], [1, 1]);
       var fans = L.fans[id] || [], n = fans.length; if (R.mob) { n = Math.round(n * 0.55); fans = fans.slice(0, n); }
-      var bm = patch(new T.MeshStandardMaterial({ roughness: 0.9 })), hm = patch(new T.MeshStandardMaterial({ roughness: 0.8 }));
-      var ib = new T.InstancedMesh(bodyGeo, bm, n), ih = new T.InstancedMesh(headGeo, hm, n), ph = new Float32Array(n), mx = new T.Matrix4(), q = new T.Quaternion(), sc2 = new T.Vector3(1, 1, 1), pos = new T.Vector3();
+      var bm = patch(new T.MeshStandardMaterial({ roughness: 0.9 }), 'body'), hm = patch(new T.MeshStandardMaterial({ roughness: 0.8 }), 'head');
+      var ib = new T.InstancedMesh(bodyGeo, bm, n), ih = new T.InstancedMesh(headGeo, hm, n), ph = new Float32Array(n), tmA = new Float32Array(n), mx = new T.Matrix4(), q = new T.Quaternion(), sc2 = new T.Vector3(1, 1, 1), pos = new T.Vector3();
       var inward = (id === 'N' || id === 'S') ? (id === 'N' ? 0 : Math.PI) : (id === 'W' ? -Math.PI / 2 : Math.PI / 2);
       /* face the pitch */
       q.setFromAxisAngle(new T.Vector3(0, 1, 0), { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }[id]);
       fans.forEach(function (f, i) {
         var m = st(f.u, f.v); pos.set(m[0], m[1] + 0.62, -m[2]); mx.compose(pos, q, sc2); ib.setMatrixAt(i, mx);
         pos.y += 0.52; mx.compose(pos, q, sc2); ih.setMatrixAt(i, mx);
-        ib.setColorAt(i, col(f.c || f.col)); ih.setColorAt(i, col(f.skin || '#8a5a3a')); ph[i] = f.ph / 6.28;
+        ib.setColorAt(i, col(f.c || f.col)); ih.setColorAt(i, col(f.skin || '#8a5a3a')); ph[i] = f.ph / 6.28; tmA[i] = f.tm == null ? 0.5 : f.tm;
       });
       bodyGeo.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry = bodyGeo.clone(); ib.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
-      ih.geometry = headGeo.clone(); ih.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
+      ih.geometry = headGeo.clone(); ih.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1)); ih.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1));
       ib.frustumCulled = false; ih.frustumCulled = false; ib.instanceColor.needsUpdate = true; ih.instanceColor.needsUpdate = true;
       grp.add(ib); grp.add(ih); scene.add(grp); R.stands[id] = grp;
+      /* raised arms / clapping hands */
+      try {
+        var ag = new T.BufferGeometry(), apos = [], bx0 = function (x0, x1, y0, y1, z0, z1) { var v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], f = [[0, 1, 2, 0, 2, 3], [5, 4, 7, 5, 7, 6], [4, 0, 3, 4, 3, 7], [1, 5, 6, 1, 6, 2], [3, 2, 6, 3, 6, 7], [4, 5, 1, 4, 1, 0]]; f.forEach(function (t) { t.forEach(function (k) { apos.push(v[k][0], v[k][1], v[k][2]); }); }); };
+        bx0(-0.27, -0.2, 0.2, 0.72, -0.04, 0.04); bx0(0.2, 0.27, 0.2, 0.72, -0.04, 0.04);
+        ag.setAttribute('position', new T.Float32BufferAttribute(apos, 3)); ag.computeVertexNormals();
+        var iaN = Math.ceil(n * 0.9), ia = new T.InstancedMesh(ag, patch(new T.MeshStandardMaterial({ roughness: 0.85, side: T.DoubleSide }), 'arm'), iaN), aph = new Float32Array(iaN), atm = new Float32Array(iaN);
+        for (var ai = 0; ai < iaN; ai++) { var fa = fans[ai]; var ma = st(fa.u, fa.v); pos.set(ma[0], ma[1] + 0.62, -ma[2]); mx.compose(pos, q, sc2); ia.setMatrixAt(ai, mx); ia.setColorAt(ai, col(fa.skin || '#8a5a3a')); aph[ai] = fa.ph / 6.28; atm[ai] = fa.tm == null ? 0.5 : fa.tm; }
+        ag.setAttribute('aPh', new T.InstancedBufferAttribute(aph, 1)); ag.setAttribute('aTm', new T.InstancedBufferAttribute(atm, 1));
+        ia.frustumCulled = false; ia.instanceColor.needsUpdate = true; grp.add(ia);
+        /* flags */
+        var fg = new T.BufferGeometry(), fpos = [0, -0.5, 0, 0.04, -0.5, 0, 0.04, 1.0, 0, 0, -0.5, 0, 0.04, 1.0, 0, 0, 1.0, 0, 0.04, 0.35, 0, 0.95, 0.35, 0, 0.95, 0.85, 0, 0.04, 0.35, 0, 0.95, 0.85, 0, 0.04, 0.85, 0];
+        fg.setAttribute('position', new T.Float32BufferAttribute(fpos, 3)); fg.computeVertexNormals();
+        var nF = Math.floor(n / 15), ifl = new T.InstancedMesh(fg, patch(new T.MeshStandardMaterial({ roughness: 0.9, side: T.DoubleSide }), 'flag'), nF), fph = new Float32Array(nF), ftm = new Float32Array(nF);
+        for (var fi = 0; fi < nF; fi++) { var ff = fans[fi * 15 + 3]; if (!ff) continue; var mf = st(ff.u, ff.v); pos.set(mf[0], mf[1] + 1.35, -mf[2]); mx.compose(pos, q, sc2); ifl.setMatrixAt(fi, mx); ifl.setColorAt(fi, col(ff.tm === 1 ? (L.kit && L.kit.a ? L.kit.a.shirt : '#c0392b') : (ff.scarf || ff.col))); fph[fi] = ff.ph / 6.28; ftm[fi] = ff.tm == null ? 0.5 : ff.tm; }
+        fg.setAttribute('aPh', new T.InstancedBufferAttribute(fph, 1)); fg.setAttribute('aTm', new T.InstancedBufferAttribute(ftm, 1));
+        ifl.frustumCulled = false; if (ifl.instanceColor) ifl.instanceColor.needsUpdate = true; grp.add(ifl);
+      } catch (ec) { }
     });
+    /* club crest banners hung over the seats */
+    R.banners = [];
+    try {
+      var tms = [G.teams[ls.ctx.h], G.teams[ls.ctx.a]];
+      var bannerTex = function (t, variant) {
+        var c = cnv(512, 288), g = c.getContext('2d'), c1 = t.c1 || '#245', c2 = t.c2 || '#fff';
+        var draw = function () {
+          var gr = g.createLinearGradient(0, 0, 512, 288); gr.addColorStop(0, c1); gr.addColorStop(1, '#0a0f1a'); g.fillStyle = gr; g.fillRect(0, 0, 512, 288);
+          if (variant === 1) { g.fillStyle = c2; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(150, 0); g.lineTo(290, 0); g.lineTo(140, 288); g.lineTo(0, 288); g.closePath(); g.fill(); g.globalAlpha = 1; }
+          g.lineWidth = 14; g.strokeStyle = '#ffffff'; g.strokeRect(7, 7, 498, 274); g.lineWidth = 5; g.strokeStyle = c2; g.strokeRect(20, 20, 472, 248);
+          if (typeof r3crestDraw === 'function') r3crestDraw(g, t, variant === 1 ? 360 : 140, 144, 190);
+          g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 8; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          var nm = String(t.s || t.n || '').toUpperCase(), fsz = nm.length > 9 ? 54 : 70; g.font = '900 ' + fsz + 'px Barlow,Arial Black,Arial,sans-serif';
+          var tx = variant === 1 ? 160 : 365, ty = variant === 1 ? 144 : 120; g.strokeText(nm, tx, ty); g.fillText(nm, tx, ty);
+          g.font = '800 30px Barlow,Arial,sans-serif'; g.lineWidth = 5; var sub = variant === 1 ? 'ULTRAS' : 'FOREVER'; g.strokeText(sub, tx, ty + 62); g.fillStyle = c2 === '#ffffff' || c2 === '#fff' ? '#ffd24a' : c2; g.fillText(sub, tx, ty + 62);
+        };
+        draw(); var tx2 = tex(c); [900, 2500, 6000].forEach(function (ms) { setTimeout(function () { try { draw(); tx2.needsUpdate = true; } catch (e) { } }, ms); }); return tx2;
+      };
+      var spots = [['N', 0.18, 0, 0, 0.42, 6.4], ['N', 0.5, 0, 1, 0.5, 6.4], ['N', 0.84, 1, 0, 0.42, 6.4], ['S', 0.2, 0, 1, 0.42, 6.4], ['S', 0.52, 0, 0, 0.5, 6.4], ['S', 0.86, 1, 1, 0.42, 6.4], ['W', 0.3, 0, 0, 0.45, 5.4], ['W', 0.7, 0, 1, 0.45, 5.4], ['E', 0.5, 1, 0, 0.45, 5.4]];
+      if (R.mob) spots = spots.filter(function (x, i) { return i % 2 === 0; });
+      spots.forEach(function (sp2) {
+        var t = tms[sp2[2]], st2 = S[sp2[0]]; if (!t || !st2) return;
+        var m = st2(sp2[1], sp2[4]), w2 = sp2[5], h2 = w2 * 0.5625;
+        var mesh = new T.Mesh(new T.PlaneGeometry(w2, h2), new T.MeshBasicMaterial({ map: bannerTex(t, sp2[3]), side: T.DoubleSide, toneMapped: false, color: 0xe6e6e6 }));
+        mesh.position.set(m[0], m[1] + 2.3 + h2 / 2, -m[2]); mesh.lookAt(new T.Vector3(52.5, mesh.position.y - 3, -34)); mesh.userData = { st: sp2[0], ph: Math.random() * 6 };
+        scene.add(mesh); R.banners.push(mesh);
+      });
+    } catch (eb) { }
+    /* camera flashes in the stands */
+    try {
+      if (!R.mob) {
+        var pn = 140, pp = new Float32Array(pn * 3), pph = new Float32Array(pn);
+        for (var pi = 0; pi < pn; pi++) { var sid = ['N', 'S', 'W', 'E'][pi % 4], m3 = S[sid](Math.random(), 0.15 + Math.random() * 0.8); pp[pi * 3] = m3[0]; pp[pi * 3 + 1] = m3[1] + 1.4; pp[pi * 3 + 2] = -m3[2]; pph[pi] = Math.random(); }
+        var pgeo = new T.BufferGeometry(); pgeo.setAttribute('position', new T.BufferAttribute(pp, 3)); pgeo.setAttribute('aPh', new T.BufferAttribute(pph, 1));
+        R.flashU = { uTime: { value: 0 }, uFl: { value: 0 }, uSize: { value: 520 } };
+        var pmat = new T.ShaderMaterial({ uniforms: R.flashU, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute float aPh; uniform float uTime; uniform float uFl; uniform float uSize; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(uSize/(-mv.z), 2.0, 40.0); float f = fract(uTime*0.9 + aPh); vA = smoothstep(0.0,0.02,f)*(1.0-smoothstep(0.02,0.09,f))*uFl; }', fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord-0.5); gl_FragColor = vec4(1.0,1.0,0.94,vA*smoothstep(0.5,0.0,d)); }' });
+        var pts = new T.Points(pgeo, pmat); pts.frustumCulled = false; scene.add(pts); R.flashPts = pts;
+      }
+    } catch (ep) { }
 
     /* sky dome */
     var skyC = cnv(8, 256), sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#03060d'); gr.addColorStop(0.6, '#0b1424'); gr.addColorStop(1, '#1b2a44'); sg.fillStyle = gr; sg.fillRect(0, 0, 8, 256);
@@ -301,7 +364,7 @@
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
     st.x = o.x; st.z = o.z;
     var ps = (o.pose || '').split(':'), pz = ps[0], pr = ps.length > 1 ? +ps[1] : 0.5;
-    if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var ge = ls.sp.gEv, vv = (ge.scorer + ge.min) % 5; pz = v > 0.35 ? 'plane' : (vv === 0 ? 'kneel' : vv === 2 ? 'slide' : 'cheer'); }
+    if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var cb = ls.sp.celeb || 'mob'; if (v > 0.35 && cb !== 'dance' && cb !== 'shush') pz = 'plane'; else pz = cb === 'flagslide' ? 'slide' : cb === 'kneel' ? 'kneel' : cb === 'dance' ? 'dance' : cb === 'shush' ? 'shush' : cb === 'flip' ? 'flip' : cb === 'badge' ? 'badge' : 'cheer'; }
     var ph = st.ph, A = (0.88 + 0.14 * F.vr) * 0.95 * v, run = v > 0.04;
     var legs = [], arms = [];
     [0, 1].forEach(function (k) {
@@ -314,6 +377,10 @@
       if (pz === 'slide') { hipA = i > 0 ? 1.45 : 0.4; knee = i > 0 ? 0.05 : 1.6; }
       if (pz === 'down') { hipA = 0.5 * i + 0.3; knee = 0.9 + 0.3 * i; }
       if (pz === 'dive') { hipA = 0.35 * i; knee = 0.5 + 0.4 * i; }
+      if (pz === 'dance') { var dph = now / 170 + (i > 0 ? Math.PI : 0); hipA = 0.45 * Math.sin(dph); knee = 0.5 + 0.5 * Math.abs(Math.sin(dph)); }
+      if (pz === 'flip') { hipA = 1.35; knee = 1.9; }
+      if (pz === 'shove') { hipA = i > 0 ? 0.55 : -0.35; knee = i > 0 ? 0.35 : 0.5; }
+      if (pz === 'despair') { hipA = i > 0 ? 1.5 : -0.1; knee = i > 0 ? 1.5 : 2.5; }
       legs.push({ h: hipA, k: knee, a: ank });
       var sw = -Math.sin(phi) * (0.7 + 0.3 * F.vr2) * 0.85 * v, el = 0.35 + 0.85 * v, sd = i * (0.1 + 0.1 * (1 - v)), up = 0;
       if (pz === 'cheer' || pz === 'kneel') { sw = 3.0 + Math.sin(now / 120 + k * 2) * 0.35; el = 0.25; sd = i * 0.5; }
@@ -325,6 +392,14 @@
       if (pz === 'dive') { sw = 3.0; el = 0.1; sd = i * 0.2; }
       if (pz === 'down') { sw = 0.6 * i; el = 0.5; sd = i * 0.5; }
       if (pz === 'slide') { sw = 1.3; el = 0.3; sd = i * 0.9; }
+      if (pz === 'clap') { sw = 1.25 + 0.06 * Math.sin(now / 95 + F.vr * 6); el = 1.3; sd = i * (-0.04 + 0.13 * Math.abs(Math.sin(now / 100 + F.vr * 6))); }
+      if (pz === 'dance') { sw = 2.5 + Math.sin(now / 170 + k * Math.PI) * 0.7; el = 0.5; sd = i * 0.45; }
+      if (pz === 'shush') { if (i > 0) { sw = 2.5; el = 2.25; sd = -0.08; } else { sw = 1.05; el = 1.9; sd = -0.1; } }
+      if (pz === 'badge') { if (i > 0) { sw = 1.15; el = 2.45; sd = -0.18; } else { sw = 3.0; el = 0.2; sd = 0.35; } }
+      if (pz === 'flip') { sw = 3.0; el = 0.3; sd = i * 0.3; }
+      if (pz === 'shove') { sw = 1.55; el = 0.1; sd = i * 0.1; }
+      if (pz === 'sad') { sw = 0.45; el = 1.7; sd = i * 0.75; }
+      if (pz === 'despair') { sw = 2.3; el = 2.3; sd = i * 0.2; }
       if (o.flag && i > 0) { sw = 2.5; el = 0.2; sd = 0.15; }
       arms.push({ s: sw, e: el, d: sd });
     });
@@ -339,18 +414,27 @@
     if (pz === 'kick' || pz === 'pass') lean = pr < 0.35 ? -0.1 : 0.18;
     if (pz === 'down') { rollZ = Math.PI / 2 * 0.98; hipLift = -0.7; lean = 0; }
     if (pz === 'dive') { var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1; rollZ = -dz2 * 1.25 * Math.min(1, st.t); jump = 0.35 * Math.sin(Math.min(1, st.t) * 2.2); hipLift = -0.2; yaw = st.hd; }
+    if (pz === 'dance') { jump = Math.abs(Math.sin(now / 170)) * 0.1; twist = Math.sin(now / 340) * 0.6; lean = -0.05; }
+    if (pz === 'clap') { lean = 0.08; }
+    if (pz === 'shush' || pz === 'badge') { lean = -0.05; }
+    if (pz === 'shove') { lean = 0.38; }
+    if (pz === 'sad') { lean = 0.32; }
+    if (pz === 'despair') { lean = 0.25; hipLift = -0.42; }
+    if (pz === 'feint') { rollZ = Math.sin(now / 150 + F.vr * 3) * 0.2; twist = Math.sin(now / 150 + F.vr * 3) * 0.45; }
+    st.fl = pz === 'flip' ? (st.fl || 0) + dt * 1.5 : 0;
+    if (pz === 'flip') { var fa = Math.min(1, st.fl); pitchBody = -fa * 6.2832; jump = 0.9 * Math.sin(fa * Math.PI); lean = 0; hipLift = 0; }
     st.t = (pz === 'dive') ? st.t + dt * 2.2 : 0;
     /* blend every pose value so nothing snaps: movement flows from one action into the next */
     var C = F.cur; if (!C) { C = F.cur = { legs: [{ h: 0, k: 0.12, a: 0 }, { h: 0, k: 0.12, a: 0 }], arms: [{ s: 0, e: 0.35, d: 0.1 }, { s: 0, e: 0.35, d: 0.1 }], lean: 0.06, twist: 0, pitch: 0, roll: 0, lift: 0, jump: 0, ny: 0 }; }
-    var act = pz && pz !== 'point', kb = 1 - Math.exp(-dt * (act ? 13 : 26)), kslow = 1 - Math.exp(-dt * 9);
+    var act = pz && pz !== 'point' && pz !== 'feint', kb = 1 - Math.exp(-dt * (act ? 13 : 26)), kslow = 1 - Math.exp(-dt * 9);
     if (pz === 'kick' || pz === 'pass' || pz === 'head') kb = 1 - Math.exp(-dt * 34);
     legs.forEach(function (l, k) { var c = C.legs[k]; c.h += (l.h - c.h) * kb; c.k += (l.k - c.k) * kb; c.a += (l.a - c.a) * kb; });
     arms.forEach(function (a, k) { var c = C.arms[k]; c.s += (a.s - c.s) * kb; c.e += (a.e - c.e) * kb; c.d += (a.d - c.d) * kb; });
     var accL = Math.max(-0.1, Math.min(0.2, (st.ac || 0) * 0.014)), tiltZ = (pz ? 0 : Math.max(-0.14, Math.min(0.14, st.tr * Math.min(1, st.sp / 5) * 0.045)));
-    C.lean += ((lean + accL * (pz ? 0 : 1)) - C.lean) * kslow; C.twist += (twist - C.twist) * kb; C.pitch += (pitchBody - C.pitch) * kslow * 1.4; C.roll += ((rollZ + tiltZ) - C.roll) * kslow * 1.2; C.lift += (hipLift - C.lift) * kslow * 1.4; C.jump += (jump - C.jump) * (1 - Math.exp(-dt * 22));
+    C.lean += ((lean + accL * (pz ? 0 : 1)) - C.lean) * kslow; C.twist += (twist - C.twist) * kb; C.pitch += (pitchBody - C.pitch) * kslow * 1.4; C.roll += ((rollZ + tiltZ) - C.roll) * kslow * 1.2; C.lift += (hipLift - C.lift) * kslow * 1.4; C.jump += (jump - C.jump) * (1 - Math.exp(-dt * 22)); if (pz === 'flip') { C.pitch = pitchBody; C.jump = jump; }
     /* foot contact: lowest foot decides the hip height */
     var low = 1e9; C.legs.forEach(function (l) { var y = -(0.46 * Math.cos(l.h) + 0.46 * Math.cos(l.h - l.k)) - 0.06; if (y < low) low = y; });
-    var hipY = (pz === 'slide' || pz === 'kneel' || pz === 'down') ? 0.92 + C.lift : (-low) + C.jump + (run ? Math.abs(Math.cos(ph)) * 0.03 * v : 0) + (1 - v) * Math.sin(now / 820 + F.vr * 6) * 0.004;
+    var hipY = (pz === 'slide' || pz === 'kneel' || pz === 'despair' || pz === 'down') ? 0.92 + C.lift : (-low) + C.jump + (run ? Math.abs(Math.cos(ph)) * 0.03 * v : 0) + (1 - v) * Math.sin(now / 820 + F.vr * 6) * 0.004;
     F.root.position.y = 0; F.hip.position.y = hipY;
     F.hip.position.x = Math.sin(ph) * 0.022 * v;
     F.g.position.set(o.x, 0, -o.z); F.g.rotation.set(0, yaw, 0);
@@ -393,7 +477,16 @@
     R.sun.position.set(ball.x + 26, 70, -ball.z + 34); R.sun.target.position.set(ball.x, 0, -ball.z); R.sun.target.updateMatrixWorld();
     /* crowd */
     var ex = ls.goalAt && now - ls.goalAt < 4200 ? 1 : 0, sv = ls.saveAt && now - ls.saveAt < 1200 ? 0.3 : 0;
-    R.crowdU.uTime.value = now / 1000; R.crowdU.uJump.value = Math.max(ex ? 1 - Math.max(0, (now - ls.goalAt - 2500) / 1700) : 0, sv);
+    var CU = R.crowdU, tg = ls.goalAt ? now - ls.goalAt : 1e9, gs2 = ls.goalSide;
+    var env = tg < 0 ? 0 : tg < 350 ? tg / 350 : tg < 3300 ? 1 : tg < 4400 ? 1 - (tg - 3300) / 1100 : 0, clg = tg > 3200 && tg < 8000 ? Math.min(1, (tg - 3200) / 500) * (tg > 7000 ? (8000 - tg) / 1000 : 1) : 0;
+    var scH = gs2 === 'h' ? env : 0, scA = gs2 === 'a' ? env : 0, bsx2 = ls.bs, amb = 0, ambH = 0, ambA = 0;
+    if (bsx2 && ls.started && !ls.ft) { var gd2 = Math.min(bsx2.x, 105 - bsx2.x); if (gd2 < 30 && bsx2.mode !== 'dead' && bsx2.mode !== 'net') { amb = (30 - gd2) / 30; var att = bsx2.x > 52.5 ? 'h' : 'a'; if (att === 'h') ambH = amb; else ambA = amb; } if (bsx2.mode === 'shot') { if (bsx2.side === 'h') scH = Math.max(scH, 0.55); else scA = Math.max(scA, 0.55); } }
+    var introClap = ls.intro ? 0.9 : 0;
+    CU.uTime.value = now / 1000; CU.uJump.value = sv;
+    CU.uStH.value = scH; CU.uStA.value = scA; CU.uArH.value = scH > 0.9 ? 1 : 0; CU.uArA.value = scA > 0.9 ? 1 : 0; CU.uJH.value = scH > 0.9 ? 1 : 0; CU.uJA.value = scA > 0.9 ? 1 : 0;
+    CU.uClH.value = Math.max(introClap, ambH * 0.9, gs2 === 'h' ? clg : 0); CU.uClA.value = Math.max(introClap, ambA * 0.9, gs2 === 'a' ? clg : 0);
+    if (R.flashU) { R.flashU.uTime.value = now / 1000; R.flashU.uFl.value = (tg < 5200 ? 1 : 0) + (ls.intro ? 0.5 : 0) + (sv ? 0.3 : 0); }
+    if (R.banners) R.banners.forEach(function (bn) { bn.rotation.z += Math.sin(now / 900 + bn.userData.ph) * 0.0006; bn.visible = (L.hide || []).indexOf(bn.userData.st) < 0; });
     /* ball: eased, rolls */
     var bp = R.bpos || (R.bpos = { x: ball.x, y: ball.y, z: ball.z });
     if (Math.hypot(ball.x - bp.x, ball.z - bp.z) > 25) { bp.x = ball.x; bp.z = ball.z; bp.y = ball.y; }
