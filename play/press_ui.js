@@ -36,6 +36,39 @@
     '@media (max-height:480px){.pcBoard b{font-size:7px}.pcScene{height:96px}.pcBoard{top:20px;bottom:30px}.pcBoard img,.pcBoard svg{height:16px}.pcDesk{height:30px}.pcAv{width:42px;height:42px;border-width:2px}.pcMgr{bottom:22px}.pcPlate{font-size:8.5px;bottom:3px}.pcMic{height:34px;width:22px;bottom:26px;left:calc(50% + 18px)}.pcBall{font-size:16px;bottom:24px}.pcBottle{display:none}.pcOpt{min-height:44px}.pcOpt .ht{display:none}.pcQ{margin:6px 0}.pcBub{font-size:12px;padding:5px 8px}}';
   document.head.appendChild(css);
 
+  var css3 = document.createElement('style'); css3.textContent =
+    '.pcScene.v3{height:200px;background:#0c1322;border:1px solid #2b3445;box-shadow:0 6px 18px rgba(0,0,0,.45);perspective:600px}' +
+    '.v3 .pcWall{position:absolute;left:0;right:0;top:24px;height:96px;background:#fff;overflow:hidden;box-shadow:0 3px 0 #b8bfcc,0 8px 14px rgba(0,0,0,.45)}' +
+    '.v3 .pcWall:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.0) 55%,rgba(10,20,40,.22));pointer-events:none}' +
+    '.v3 .pcRow{display:flex;height:48px;border-bottom:2px solid #d5dae4}.v3 .pcRow.off{margin-left:-12.5%;width:125%}' +
+    '.v3 .pcRow i{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;border-right:2px solid #d5dae4;padding:0 9px;overflow:hidden;background:#fff}' +
+    '.v3 .pcRow i.hot{background:#fff8e1}' +
+    '.v3 .pcRow img,.v3 .pcRow svg{height:30px;max-height:34px;max-width:100%;width:auto;object-fit:contain;display:block}' +
+    '.v3 .pcRow b{font:900 10px/1.05 var(--head,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:.05em;color:#1c2a44;text-transform:uppercase;text-align:center}' +
+    '.v3 .pcWall.dr .pcRow i{border-color:rgba(255,255,255,.25)}' +
+    '.v3 .pcFloor{position:absolute;left:0;right:0;top:120px;bottom:0;background:linear-gradient(180deg,#1a2234,#0b101c)}' +
+    '.v3 .pcFloor:before{content:"";position:absolute;left:8%;right:8%;top:0;height:10px;background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.18),transparent 70%)}' +
+    '.v3 .pcMgr{bottom:54px;z-index:2}' +
+    '.v3 .pcBody{position:absolute;left:50%;transform:translateX(-50%);bottom:46px;z-index:1;width:92px;height:46px;border-radius:30px 30px 4px 4px;background:linear-gradient(180deg,var(--k1,#1f3a8a),var(--k2,#12275c));box-shadow:inset 0 3px 0 rgba(255,255,255,.18)}' +
+    '.v3 .pcBody:before{content:"";position:absolute;left:50%;top:0;width:18px;height:20px;transform:translateX(-50%);background:#f2f2f2;clip-path:polygon(0 0,100% 0,50% 100%)}' +
+    '.v3 .pcAv{width:64px;height:64px}' +
+    '.v3 .pcDeskTop{position:absolute;left:5%;right:5%;bottom:30px;height:26px;z-index:3;background:linear-gradient(180deg,#7a5230,#5b3a1f);transform:rotateX(62deg);transform-origin:50% 100%;border-radius:4px 4px 0 0;box-shadow:0 -1px 0 #c9a227 inset}' +
+    '.v3 .pcDeskTop:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 6px,rgba(0,0,0,.05) 6px 12px)}' +
+    '.v3 .pcDeskFront{position:absolute;left:5%;right:5%;bottom:0;height:31px;z-index:4;background:linear-gradient(180deg,#3d2814,#241608);border-top:2px solid #c9a227;display:flex;align-items:center;justify-content:space-between;padding:0 12px;box-shadow:0 -4px 10px rgba(0,0,0,.4)}' +
+    '.v3 .pcDeskFront img{height:20px;width:auto;border-radius:4px;display:block}.v3 .pcDeskFront b{font:800 9px var(--head,system-ui);letter-spacing:.1em;color:#fff}' +
+    '.v3 .pcPlate{bottom:34px;z-index:5;border:1px solid #c9a227;background:linear-gradient(180deg,#fff,#dfe6f3);font-size:10px;padding:1px 10px;transform:translateX(-50%)}' +
+    '.v3 .pcMic{bottom:48px;left:calc(50% + 34px);z-index:5;height:40px;width:26px}' +
+    '.v3 .pcMic.m2{left:calc(50% - 60px);height:36px;width:24px;bottom:49px}' +
+    '.v3 .pcBall{bottom:50px;left:calc(50% + 70px);z-index:5;font-size:19px}' +
+    '.v3 .pcBottle{bottom:54px;left:calc(50% - 82px);z-index:5}' +
+    '.v3 .pcTag{background:#0f2566;top:4px}.v3 .pcLive{z-index:6;top:4px}' +
+    '.pcOpt{border-left:4px solid var(--c,#c9a227);background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,0) 60%),#151b28}' +
+    '.pcOpt .ic{flex:0 0 30px;width:30px;height:30px;border-radius:9px;font-size:18px;filter:none;background:linear-gradient(145deg,var(--c,#c9a227),rgba(0,0,0,.35));box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}' +
+    '.pcOpt .tg{color:var(--c,#c9a227);filter:brightness(1.25)}' +
+    '.pcRep span{filter:none;background:linear-gradient(145deg,#4b6fe0,#23356e)}' +
+    '@media (max-height:480px){.pcScene.v3{height:134px}.v3 .pcWall{height:58px;top:20px}.v3 .pcRow{height:29px}.v3 .pcRow img,.v3 .pcRow svg{height:19px}.v3 .pcRow b{font-size:9px}.v3 .pcFloor{top:78px}.v3 .pcMgr{bottom:34px}.v3 .pcAv{width:42px;height:42px}.v3 .pcBody{width:62px;height:30px;bottom:28px}.v3 .pcDeskTop{bottom:20px;height:16px}.v3 .pcDeskFront{height:20px}.v3 .pcDeskFront img{height:14px}.v3 .pcPlate{bottom:22px;font-size:8px}.v3 .pcMic{bottom:30px;height:26px;width:17px;left:calc(50% + 24px)}.v3 .pcMic.m2{display:none}.v3 .pcBall{bottom:30px;font-size:13px;left:calc(50% + 48px)}.v3 .pcBottle{display:none}}';
+  document.head.appendChild(css3);
+
   var TONE = {
     confident: { n: 'Confident', c: '#22c55e', i: '💪' }, humble: { n: 'Humble', c: '#3b82f6', i: '🙏' }, fiery: { n: 'Fiery', c: '#ef4444', i: '🔥' },
     cool: { n: 'Cool', c: '#94a3b8', i: '😎' }, fans: { n: 'For the fans', c: '#a855f7', i: '📣' }, tactical: { n: 'Tactical', c: '#06b6d4', i: '📋' },
@@ -56,23 +89,28 @@
     try { m = G.manager || {}; } catch (e) { }
     try { mine = me().currentSponsor; team = G.teams[G.myTeam]; } catch (e) { }
     try { list = (typeof SPONSORS !== 'undefined' ? SPONSORS : []).filter(function (s) { return !mine || s.name !== mine.name; }); } catch (e) { }
-    var mm = '<img src="mm-logo.jpg" alt="MM" onerror="this.outerHTML=\'<b>MZANSI MANAGER</b>\'">', am = '<img src="img/amagemu-studios-white.webp" alt="" style="background:#0f2566;padding:2px 4px" onerror="this.outerHTML=\'<b>AMAGEMU</b>\'">';
+    var mm = '<img src="mm-logo.jpg" alt="MM" onerror="this.outerHTML=\'<b>MZANSI MANAGER</b>\'">', am = '<img src="img/amagemu-studios-white.webp" alt="" style="background:#0f2566;padding:2px 5px" onerror="this.outerHTML=\'<b>AMAGEMU</b>\'">';
     var tiles = [];
     if (dressing) {
-      var c1 = (team && team.c1) || '#c0392b', c2 = (team && team.c2) || '#fff';
-      for (var q = 0; q < 12; q++) tiles.push('<i style="background:' + (q % 3 === 0 ? c1 : q % 3 === 1 ? '#fff' : c2) + ';color:#000"><b style="color:' + (q % 3 === 1 ? '#0b2a66' : '#fff') + '">' + (q % 2 ? '⚽' : (team ? E(team.s || team.n) : 'TEAM')) + '</b></i>');
+      var c1 = (team && team.c1) || '#c0392b', c2 = (team && team.c2) || '#fff', nmS = '';
+      try { nmS = team ? E(team.s || team.n) : ''; } catch (e) { }
+      for (var q = 0; q < 9; q++) { var bg = q % 3 === 0 ? c1 : q % 3 === 1 ? '#fff' : c2; tiles.push('<i style="background:' + bg + '"><b style="color:' + (q % 3 === 1 ? '#0b2a66' : '#fff') + '">' + (q % 2 ? '⚽' : nmS) + '</b></i>'); }
     } else {
       var sh = shuffle(list), k = 0;
       var next = function () { var s = sh[k++ % Math.max(1, sh.length)]; return s ? '<i>' + tileHTML(s) + '</i>' : '<i>' + mm + '</i>'; };
       var hot = mine ? '<i class="hot">' + tileHTML(mine) + '</i>' : '<i class="hot">' + mm + '</i>';
-      tiles = []; for (var q2 = 0; q2 < 24; q2++) tiles.push(q2 % 7 === 3 ? '<i>' + mm + '</i>' : q2 % 7 === 6 ? '<i>' + am + '</i>' : q2 % 3 === 0 && mine ? hot : next());
+      for (var q2 = 0; q2 < 9; q2++) tiles.push(q2 === 0 || q2 === 5 ? hot : q2 === 3 ? '<i>' + mm + '</i>' : q2 === 7 ? '<i>' + am + '</i>' : next());
     }
-    var av = ''; try { av = avatarSVG(m.avatar, 60); } catch (e) { }
+    var av = ''; try { av = avatarSVG(m.avatar, 64); } catch (e) { }
     var nm = E(m.name || 'Manager'), cl = ''; try { cl = team ? E(team.n) : ''; } catch (e) { }
-    var mic = '<svg class="pcMic" viewBox="0 0 30 46"><rect x="13.5" y="22" width="3" height="22" fill="#1d1f24"/><rect x="5" y="42" width="20" height="4" rx="2" fill="#111"/><rect x="7" y="1" width="16" height="24" rx="8" fill="#3b3f48"/><g stroke="#9aa3b0" stroke-width=".9"><path d="M7 8h16M7 13h16M7 18h16M15 1v24"/></g><rect x="7" y="23" width="16" height="4" rx="1.5" fill="#e11d2e"/></svg>';
-    return '<div class="pcScene"><span class="pcTag">' + label + '</span>' + (dressing ? '' : '<span class="pcLive"><u></u>LIVE</span>') + '<div class="pcBoard' + (dressing ? ' dr' : ' sheet') + '">' + tiles.join('') + '</div>' +
-      '<div class="pcMgr"><div class="pcAv">' + av + '</div></div>' + mic + '<span class="pcBall">⚽</span><span class="pcBottle"></span>' +
-      '<div class="pcDesk"><div class="pcL">' + mm + '</div><div class="pcR">' + am + '</div></div><div class="pcPlate">' + nm + (cl ? ' · ' + cl : '') + '</div></div>';
+    var k1 = (team && team.c1) || '#1f3a8a', k2 = (team && team.c2) || '#12275c';
+    var mic = '<svg class="pcMic" viewBox="0 0 30 46"><rect x="13.5" y="22" width="3" height="22" fill="#1d1f24"/><rect x="5" y="42" width="20" height="4" rx="2" fill="#111"/><rect x="7" y="1" width="16" height="24" rx="8" fill="#3b3f48"/><rect x="9" y="4" width="12" height="3" rx="1.5" fill="#6b7280"/></svg>';
+    var mic2 = mic.replace('class="pcMic"', 'class="pcMic m2"');
+    return '<div class="pcScene v3"><span class="pcTag">' + label + '</span>' + (dressing ? '' : '<span class="pcLive"><u></u>LIVE</span>') +
+      '<div class="pcWall' + (dressing ? ' dr' : '') + '"><div class="pcRow">' + tiles.slice(0, 4).join('') + '</div><div class="pcRow off">' + tiles.slice(4, 9).join('') + '</div></div><div class="pcFloor"></div>' +
+      '<div class="pcBody" style="--k1:' + k1 + ';--k2:' + k2 + '"></div><div class="pcMgr"><div class="pcAv">' + av + '</div></div>' +
+      '<div class="pcDeskTop"></div>' + mic + mic2 + '<span class="pcBall">⚽</span><span class="pcBottle"></span>' +
+      '<div class="pcPlate">' + nm + (cl ? ' · ' + cl : '') + '</div><div class="pcDeskFront">' + mm + am + '</div></div>';
   }
   function optCard(o, idx) {
     var t = TONE[o.t] || TONE.cool;

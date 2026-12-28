@@ -136,7 +136,7 @@ function showFullTimeCard() {   const pitch = $('#livePitch'); if (!pitch || $('
   const pitchEl = $('#livePitch'); if (pitchEl) pitchEl.classList.toggle('paused', !!ls.paused && !ls.ft);
   const go = $('#liveGo'); if (go) go.onclick = liveGo;
   const pa = $('#livePause'); if (pa) pa.onclick = livePause;
-  const done = $('#liveDone');   if (done) {     showFullTimeCard();     done.onclick = () => {       if (ls.leaving) return; ls.leaving = true;       const app = document.getElementById('app');       if (!app) { endLive(); return; }       app.style.transition = 'opacity .35s ease'; app.style.opacity = '0';       setTimeout(() => {         endLive();         app.style.opacity = '';         setTimeout(() => { app.style.transition = ''; }, 400);       }, 350);     };   }
+  const done = $('#liveDone');   if (done) {     showFullTimeCard();     done.onclick = () => {       if (ls.leaving) return; ls.leaving = true;       const app = document.getElementById('app');       if (!app) { endLive(); return; }       app.style.transition = 'opacity .35s ease'; app.style.opacity = '0';       setTimeout(() => {         try { endLive(); } catch (err) { try { console.error('endLive', err); liveState = null; tab = 'match'; render(); } catch (e2) { } }         app.style.opacity = '';         setTimeout(() => { app.style.transition = ''; }, 400);       }, 350);     };   }
   c.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { ls.speed = +b.dataset.sp; liveControls(); if (ls.timer) liveSchedule(); });
   const sk = $('#liveSkip'); if (sk) sk.onclick = skipLive;   live3dRefreshCtl();   const sb = $('#liveSubs'); if (sb) sb.onclick = openLiveSubs;   const mb = $('#liveMent'); if (mb) mb.onclick = () => { const L = liveState; if (!L || L.ft || L.minute >= (L.half === 1 ? 45 : 92)) return; L.ctx.ment = L.ctx.ment || { h: 0, a: 0 }; const cur = L.ctx.ment[L.mySide] || 0; L.ctx.ment[L.mySide] = cur === 0 ? 1 : cur === 1 ? -1 : 0; rerollRemainder(L); liveControls(); toast('Style: ' + (L.ctx.ment[L.mySide] > 0 ? 'Attacking' : L.ctx.ment[L.mySide] < 0 ? 'Defensive' : 'Balanced')); };
 }
@@ -284,6 +284,7 @@ if (foulerName && victimName && (type === 'freekick' || type === 'penalty')) {
       miss = Math.random() < 0.5 ? 'wide' : 'saved';
     }
   }
+  if (ls._spLabel) { label = ls._spLabel; ls._spLabel = null; }
   ls.ball.ty = by; ls.ball.tx = bx; ls.ballY = by; ls.ballX = bx;
   hold = (hold + 1400) / Math.sqrt(ls.speed || 1);   ls.ballHoldUntil = performance.now() + hold;   ls.sp = { type, side, left: (1 - by / 150) * 100, top: bx, until: performance.now() + hold, miss, gEv };
   liveBanner(label);
@@ -308,22 +309,25 @@ function deliverCard(ls, e) {
 }
 function stageFoulForCard(ls, e) {
   const bs = ls.bs; if (!bs) return false;
-  const xi = e.side === 'h' ? ls.ctx.xiH : ls.ctx.xiA, fi = xi.findIndex(p => p.id === e.scorer);
-  if (fi < 1) return false;
-  const fk = e.side + fi, fq = ls.pos[fk]; if (!fq) return false;
+  const xi = e.side === 'h' ? ls.ctx.xiH : ls.ctx.xiA;
+  let fi = xi.findIndex(p => p.id === e.scorer); if (fi < 1) return false;
   const o = e.side === 'h' ? 'a' : 'h';
-  let vk = null, vd = 1e9;
-  for (let k = 1; k < 11; k++) { const vq = bsP(ls, o + k); if (!vq || bsOff(ls, o + k)) continue; const d = Math.hypot(vq.x - bs.x, vq.z - bs.z); if (d < vd) { vd = d; vk = o + k; } }
+  /* the fouled player is the ball carrier if he plays for the other side, otherwise the opponent nearest the ball */
+  let vk = bs.holder && bs.holder[0] === o && bs.holder[1] !== '0' ? bs.holder : null, vd = 1e9;
+  if (!vk) for (let k = 1; k < 11; k++) { const vq = bsP(ls, o + k); if (!vq || bsOff(ls, o + k)) continue; const d = Math.hypot(vq.x - bs.x, vq.z - bs.z); if (d < vd) { vd = d; vk = o + k; } }
   if (!vk) return false;
   const V = bsP(ls, vk); if (!V) return false;
+  /* the offender is the booked player if he is close, otherwise the nearest team-mate takes the blame */
+  let fk = e.side + fi, F0 = bsP(ls, fk);
+  if (!F0 || bsOff(ls, fk) || Math.hypot(F0.x - V.x, F0.z - V.z) > 14) {
+    let best = null, bd = 1e9; for (let k = 1; k < 11; k++) { const q = bsP(ls, e.side + k); if (!q || bsOff(ls, e.side + k)) continue; const d = Math.hypot(q.x - V.x, q.z - V.z); if (d < bd) { bd = d; best = k; } }
+    if (best != null && bd < 14 && xi[best]) { fi = best; fk = e.side + fi; e.scorer = xi[best].id; e.sName = xi[best].name; } else if (!F0) return false;
+  }
+  const fq = ls.pos[fk]; if (!fq) return false;
+  const F = bsP(ls, fk), dd = Math.hypot(F.x - V.x, F.z - V.z);
+  if (dd > 1.6) { fq.x = (V.x + (e.side === 'h' ? -0.9 : 0.9)) / 1.05; fq.y = V.z / 0.68; if (ls.mv && ls.mv[fk]) { ls.mv[fk].vx = 0; ls.mv[fk].vz = 0; } }
   const sc = Math.sqrt(ls.speed || 1), now = performance.now();
-  /* the offender arrives at the victim */
-  fq.x = (V.x + (e.side === 'h' ? -0.9 : 0.9)) / 1.05; fq.y = V.z / 0.68;
-  if (ls.mv && ls.mv[fk]) { ls.mv[fk].vx = 0; ls.mv[fk].vz = 0; }
-  ls.tackle = { key: fk, until: now + 850 / sc };
-  ls.injury = { key: vk, until: now + 1900 / sc };
-  const fName = (bsPlayerAt(ls, fk) || {}).name, vName = (bsPlayerAt(ls, vk) || {}).name;
-  triggerSetPiece(ls, 'freekick', o, { x: V.x, z: V.z }, fName, vName);
+  if (!l3foul(ls, fk, vk, { slide: true, nocard: true })) return false;
   ls.cardShow = { key: fk, card: e.card === 'red' || xi.length && ls.ctx.ev.some(k => k !== e && k._shown && k.type === 'card' && k.card === 'yellow' && k.scorer === e.scorer) ? 'red' : 'yellow', at: now + 1700 / sc, until: now + 4600 / sc };
   setTimeout(() => { if (liveState === ls && !e._shown) deliverCard(ls, e); }, 2000 / sc);
   return true;
@@ -333,7 +337,7 @@ function bsInstantGoal(ls) {
   const bs = ls.bs, sc = bs && bs.script; if (!sc) return;
   const dir = sc.side === 'h' ? 1 : -1, gx = sc.side === 'h' ? 105 : 0;
   bs.holder = null; bs.mode = 'net'; bs.x = gx + dir * 1.1; bs.z = 34; bs.h = 0.35; bs.side = sc.side; bs.rcv = null;
-  ls.goalAt = performance.now(); ls.goalSide = sc.side; sc.done = true;
+  ls.goalAt = performance.now(); ls.goalSide = sc.side; sc.done = true; if (sc.e) sc.e._netted = true;
 }
 function bsForceGoal(ls) {
   const bs = ls.bs, sc = bs && bs.script; if (!sc) return;
@@ -346,7 +350,7 @@ function liveTick() {
   const ls = liveState;
   if (!ls || ls.paused) return;
   if (ls.replay) { ls.timer = setTimeout(liveTick, 100); return; }
-  if (ls.bs && ls.bs.script && !ls.bs.script.done && (!l3on() || ls.bs.script.e.min <= ls.minute + 1)) {
+  if (ls.bs && ls.bs.script && !ls.bs.script.done && ls.bs.script.go !== false && (!l3on() || ls.bs.script.e.min < ls.minute)) {
     const now0 = performance.now();
     if (ls.bs.simT < ls.bs.script.dl) { ls.timer = setTimeout(liveTick, 100); return; }
     if (!ls.bs.forcedShot) {
@@ -372,6 +376,8 @@ function liveTick() {
     if (ls.bs.script.graceUntil && !ls.bs.script.done && ls.bs.simT < ls.bs.script.graceUntil + 6.5) { ls.timer = setTimeout(liveTick, 100); return; }
   }
   try {
+    if (l3on() && ls.bs && ls.started && ls.minute + 1 >= (ls.half === 1 ? 45 : 92) + stopExtra(ls) && (ls._endWait || 0) < 100 && typeof l3endOK === 'function' && !l3endOK(ls)) { ls._endWait = (ls._endWait || 0) + 1; ls.timer = setTimeout(liveTick, 250); return; }
+    ls._endWait = 0;
     ls.minute++;
     try { crowdMood(); } catch (x) { }
     if (!ls.bs && (!ls.ballHoldUntil || performance.now() > ls.ballHoldUntil)) {
@@ -387,7 +393,7 @@ function liveTick() {
     }
     ls.ctx.ev.forEach(e => {
       if (!e._shown && e.min <= ls.minute) {
-        if (e.type === 'goal' && ls.bs && ls.started && !e._arm && ls.minute < (ls.half === 1 ? 44 : 91)) return; /* 3D: a goal waits until its build-up has been played */
+        if (e.type === 'goal' && ls.bs && ls.started && l3on() && !e._netted) { if (ls.minute >= e.min + 4) e._netted = true; else return; } /* 3D: the score only changes once the ball is in the net */
         if (e.type === 'card') {
           if (e._staged) return;
           const lateHalf = ls.minute >= (ls.half === 1 ? 44 : 91);
@@ -538,7 +544,7 @@ function skipLive() {
       });
     };
     drawSide(coordsH, 'h', false);
-    drawSide(coordsA, 'a', true);     live3dFrame(ls, now);
+    drawSide(coordsA, 'a', true);     try { if (l3on()) l3sep(ls); } catch (x) { }     live3dFrame(ls, now);
   } catch (err) {
     console.error('liveDraw error', err);
   }
