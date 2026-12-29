@@ -570,7 +570,7 @@ function l3refSet(ls) {
 }
 function l3refImg(set, name) {
   const k = set + '_' + name; let im = L3REF.img[k];
-  if (!im) { im = new Image(); im.src = 'ref/' + k + '.webp'; L3REF.img[k] = im; }
+  if (!im) { im = new Image(); im.onerror = () => { try { ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })).err.push(im.src); } catch (e) { } }; im.src = 'ref/' + k + '.webp'; L3REF.img[k] = im; }
   return (im.complete && im.naturalWidth > 0) ? im : null;
 }
 function l3refName(title, kind) {
@@ -581,7 +581,7 @@ function l3refName(title, kind) {
   if (kind === 'goal' || /GOAL/.test(t)) return 'goal'; return null;
 }
 function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
-  const im = l3refImg(l3refSet(ls), nm); if (!im) return false;
+  const D = (window.MM_DBG = window.MM_DBG || {}), R = (D.ref = D.ref || { shown: 0, fallback: 0, err: [], set: '' }); R.set = l3refSet(ls); const im = l3refImg(R.set, nm); if (!im) { R.fallback++; return false; } R.shown++;
   const u = H / 390, tw = Math.max(128, Math.min(H * 0.46, W * 0.27, 230)), th = tw * im.naturalHeight / im.naturalWidth, e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
   const x = W * 0.73 - tw / 2 + (1 - ee) * tw * 1.2, y = H * 0.5 - th / 2 - 10 * u;
   c.save(); c.globalAlpha = Math.min(1, al * 1.5); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 14 * u; c.shadowOffsetY = 6 * u; c.drawImage(im, x, y, tw, th); c.shadowColor = 'transparent';

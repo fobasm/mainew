@@ -2,13 +2,14 @@
    end-of-match whistles, and re-balances the goal sounds. Files live in sfx/ next to index.html. */
 (function () {
   'use strict';
-  var FILES = { whistle: 'sfx/whistle.mp3', end1: 'sfx/endwhistle1.mp3', end2: 'sfx/endwhistle2.mp3', pen: 'sfx/penalty.mp3', pass: 'sfx/pass.mp3', lpass: 'sfx/longpass.mp3', sing: 'sfx/fanssing.mp3' };
+  var BUF0 = 0, FILES = { whistle: 'sfx/whistle.mp3', end1: 'sfx/endwhistle1.mp3', end2: 'sfx/endwhistle2.mp3', pen: 'sfx/penalty.mp3', pass: 'sfx/pass.mp3', lpass: 'sfx/longpass.mp3', sing: 'sfx/fanssing.mp3' };
+  var DBG = (window.MM_DBG = window.MM_DBG || {}); DBG.sfx = { plays: {}, skip: '', err: [], loadErr: [] };
   var BUF = {}, LAST = {}, endIdx = Math.floor(Math.random() * 2), singNode = null;
   function ctxOk() { try { return typeof ac === 'function' ? ac() : null; } catch (e) { return null; } }
   function load(k) {
     var c = ctxOk(); if (!c || BUF[k]) return; BUF[k] = 1;
     fetch(FILES[k]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
-      .then(function (buf) { BUF[k] = buf; }).catch(function () { delete BUF[k]; });
+        .then(function (buf) { BUF[k] = buf; }).catch(function (e) { delete BUF[k]; DBG.sfx.loadErr.push(k + ': ' + (e && e.message || e)); });
   }
   function loadAll() { Object.keys(FILES).concat(['goal.mp3']).forEach(function (k) { if (FILES[k]) load(k); }); }
   document.addEventListener('click', loadAll, { once: true });
@@ -17,14 +18,14 @@
   function on() { try { return !(typeof soundOn !== 'undefined' && !soundOn) && !document.hidden && vol() > 0; } catch (e) { return true; } }
   /* play a buffer; opts: gain, maxSec (cut + fade), minGap ms between repeats */
   function play(k, gain, o) {
-    o = o || {}; var c = ctxOk(); if (!c || !on()) return null; var b = BUF[k]; if (!b || !b.duration) { load(k); return null; }
+    o = o || {}; var c = ctxOk(); if (!c) { DBG.sfx.skip = k + ': no audio context'; return null; } if (!on()) { DBG.sfx.skip = k + ': sound off/hidden/vol0 (sfxVol=' + vol() + ')'; return null; } var b = BUF[k]; if (!b || !b.duration) { DBG.sfx.skip = k + ': buffer not decoded yet'; load(k); return null; }
     var now = performance.now(); if (o.minGap && LAST[k] && now - LAST[k] < o.minGap) return null; LAST[k] = now;
     try {
       if (c.state === 'suspended') c.resume();
       var s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, d = o.maxSec ? Math.min(o.maxSec, b.duration) : b.duration, v = gain * vol();
       s.buffer = b; g.gain.setValueAtTime(v, t); if (o.maxSec) { g.gain.setValueAtTime(v, t + d - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); }
-      s.connect(g); g.connect(c.destination); s.start(t, 0, d + 0.05); return { s: s, g: g, d: d, c: c };
-    } catch (e) { return null; }
+      s.connect(g); g.connect(c.destination); s.start(t, 0, d + 0.05); DBG.sfx.plays[k] = (DBG.sfx.plays[k] || 0) + 1; return { s: s, g: g, d: d, c: c };
+    } catch (e) { DBG.sfx.err.push(String(e && e.message || e)); return null; }
   }
   /* ---- goals: goal.mp3 quieter; goal2.mp3 (fans clapping/cheering) follows when the HOME team scores; no "Goaaal!" voice ---- */
   function lastGoalSide() {
@@ -85,6 +86,8 @@
   }
   setInterval(function () {
     try {
+      DBG.sfx.bufs = Object.keys(BUF).filter(function (k) { return BUF[k] && BUF[k].duration; }).join(',');
+      DBG.sfx.wrapped = !!(window.bsPass && window.bsPass.__sfx);
       wrapBall();
       var ls = typeof liveState !== 'undefined' ? liveState : null;
       if (!ls || !ls.ctx) { stopSing(0.3); return; }
