@@ -385,6 +385,7 @@
       add(el, new T.CapsuleGeometry(0.04, 0.2, 3, 8), skin, 0, -0.12, 0);
       var hd = add(el, new T.SphereGeometry(0.046, 10, 8), skin, 0, -0.285, 0.004); hd.scale.set(0.9, 1.25, 0.6);
       if (!R.mob) { var th = add(el, new T.CapsuleGeometry(0.012, 0.035, 2, 5), skin, i * -0.036, -0.265, 0.025); th.rotation.z = i * 0.5; }
+      if (o.cap && i === -1) { var cb0 = o.kit && new T.Color(o.kit.shirt).getHSL({}); var yl = cb0 && cb0.h > 0.1 && cb0.h < 0.19 && cb0.s > 0.5 && cb0.l > 0.4; var band = new T.Mesh(new T.CylinderGeometry(0.066, 0.066, 0.075, 14), new T.MeshBasicMaterial({ color: yl ? '#ff5a1f' : '#ffe100' })); band.position.set(0, -0.1, 0); sh.add(band); var bs2 = new T.Mesh(new T.CylinderGeometry(0.0675, 0.0675, 0.012, 14), new T.MeshBasicMaterial({ color: '#111' })); bs2.position.set(0, -0.1, 0); sh.add(bs2); }
       P.arm.push({ sh: sh, el: el, i: i });
     });
     if (o.key === 'ref') { var cm = new T.Mesh(new T.PlaneGeometry(0.12, 0.17), new T.MeshBasicMaterial({ color: '#f5c518', side: T.DoubleSide })); cm.position.set(0, -0.36, 0.03); cm.visible = false; P.arm[1].el.add(cm); P.card = cm; }
@@ -416,7 +417,7 @@
 
   function figureFor(o) {
     var k = o.key, F = R.people[k];
-    var sig = [o.kit && o.kit.shirt, o.kit && o.kit.shorts, o.skin, o.hair, o.hairStyle, o.num, o.p && o.p.id, o.beard ? 1 : 0, o.boot, o.kit && o.kit.alt, o.kit && o.kit.pat].join('|');
+    var sig = [o.kit && o.kit.shirt, o.kit && o.kit.shorts, o.skin, o.hair, o.hairStyle, o.num, o.p && o.p.id, o.beard ? 1 : 0, o.boot, o.kit && o.kit.alt, o.kit && o.kit.pat, o.cap ? 'C' : ''].join('|');
     if (F && F.sig !== sig) { R.scene.remove(F.g); F = null; }
     if (!F) { F = R.people[k] = makeFigure(o); F.sig = sig; }
     return F;
@@ -427,14 +428,15 @@
     var st = F.st, S = F.S;
     /* ground speed from the eased positions */
     var dx = o.x - st.x, dz = o.z - st.z, dist = Math.hypot(dx, dz); if (dist > 6) { st.x = o.x; st.z = o.z; dist = 0; dx = dz = 0; }
-    var sp = dt > 0 ? dist / dt : 0; var spPrev = st.sp; st.sp += (sp - st.sp) * Math.min(1, dt * 7); var v = Math.min(1, st.sp / 7.2);
+    var sp = dt > 0 ? dist / dt : 0; var spPrev = st.sp; st.sp += (sp - st.sp) * Math.min(1, dt * 7); var v = Math.min(1, st.sp / 3.4); if (st.sp > 0.7) v = Math.max(v, 0.82); else if (st.sp > 0.2) v = Math.max(v, 0.5);
     if (F.vr === undefined) { var hh = 0; for (var q = 0; q < o.key.length; q++) hh = (hh * 31 + o.key.charCodeAt(q)) % 997; F.vr = (hh % 100) / 100; F.vr2 = ((hh * 7) % 100) / 100; }
     var acc = dt > 0 ? (st.sp - spPrev) / dt : 0; st.ac = (st.ac || 0) + (acc - (st.ac || 0)) * Math.min(1, dt * 4);
-    if (dist > 0.0004) st.ph += dist * 2.05; /* ~3.1 m per stride cycle */
+    if (dist > 0.0004) st.ph += dist * 2.5; /* ~3.1 m per stride cycle */
     /* heading */
     var tgt = null;
     if (st.sp > 1.1) tgt = Math.atan2(dx, -dz); else if (ball) tgt = Math.atan2(ball.x - o.x, -(ball.z - o.z));
     if (o.key[0] === 'l') tgt = (o.z < 34) ? Math.PI : 0;
+    try { var sp0 = ls && ls.sp && now < ls.sp.until ? ls.sp : null; if (sp0 && sp0.takerKey === o.key) { var gxT = sp0.side === 'h' ? 105 : 0; if (sp0.type === 'freekick' || sp0.type === 'penalty') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'corner') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'throwin') tgt = Math.atan2(0, -(o.z < 34 ? 1 : -1)) + 0; } } catch (e0) { }
     var turn = 0;
     if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); var stp = d * Math.min(1, dt * (st.sp > 1.1 ? 7 : 3.2)); st.hd += stp; turn = dt > 0 ? stp / dt : 0; }
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
@@ -586,6 +588,15 @@
     var fl = R.flares; if (ex && ls.goalAt) { fl.visible = true; var t0 = (now - ls.goalAt) / 1000, gxx = ls.goalSide === 'h' ? -13 : 118, pos = fl.geometry.attributes.position; R.flareSeed.forEach(function (s, i) { var tt = (t0 * 0.6 + s.a) % 1; pos.setXYZ(i, gxx + (s.b - 0.5) * 14 + (gxx > 50 ? 1 : -1) * tt * 4, 2 + tt * 12 + s.c * 3, -(34 + (s.c - 0.5) * 70)); }); pos.needsUpdate = true; } else fl.visible = false;
     /* people */
     (R.camProps || []).forEach(function (cg) { var dx = bp.x - cg.position.x, dz = bp.z - (-cg.position.z); var want = Math.atan2(dx, -(dz)) ; var cur = cg.rotation.y; var d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); cg.rotation.y = cur + d * Math.min(1, dt * 1.5); });
+    /* fourth official's electronic board: red number off, green number on */
+    try {
+      if (!R.b4) {
+        var cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; var tx = new T.CanvasTexture(cv), bm = new T.Mesh(new T.PlaneGeometry(0.92, 0.575), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
+        bm.rotation.y = Math.PI; bm.position.set(55.5, 2.3, 2.2); bm.visible = false; scene.add(bm); R.b4 = { m: bm, cv: cv, tx: tx, key: '' };
+      }
+      var b4 = ls.board4, on4 = !!(b4 && performance.now() < b4.until); R.b4.m.visible = on4;
+      if (on4) { var kk4 = b4.out + '|' + b4.inn; if (R.b4.key !== kk4) { R.b4.key = kk4; var g4 = R.b4.cv.getContext('2d'); g4.fillStyle = '#05070b'; g4.fillRect(0, 0, 256, 160); g4.fillStyle = '#ff2d2d'; g4.fillRect(0, 0, 128, 160); g4.fillStyle = '#18c25a'; g4.fillRect(128, 0, 128, 160); g4.fillStyle = '#fff'; g4.font = '900 86px system-ui,sans-serif'; g4.textAlign = 'center'; g4.textBaseline = 'middle'; g4.fillText(String(b4.out), 64, 86); g4.fillText(String(b4.inn), 192, 86); g4.font = '900 20px system-ui,sans-serif'; g4.fillText('OUT', 64, 18); g4.fillText('IN', 192, 18); R.b4.tx.needsUpdate = true; } }
+    } catch (eb4) { }
     var seen = {}, bq = { x: bp.x, z: bp.z };
     people.forEach(function (o) {
       var F = figureFor(o); seen[o.key] = 1;

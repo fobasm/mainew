@@ -68,6 +68,13 @@
     '.pcRep span{filter:none;background:linear-gradient(145deg,#4b6fe0,#23356e)}' +
     '@media (max-height:480px){.pcScene.v3{height:134px}.v3 .pcWall{height:58px;top:20px}.v3 .pcRow{height:29px}.v3 .pcRow img,.v3 .pcRow svg{height:19px}.v3 .pcRow b{font-size:9px}.v3 .pcFloor{top:78px}.v3 .pcMgr{bottom:34px}.v3 .pcAv{width:42px;height:42px}.v3 .pcBody{width:62px;height:30px;bottom:28px}.v3 .pcDeskTop{bottom:20px;height:16px}.v3 .pcDeskFront{height:20px}.v3 .pcDeskFront img{height:14px}.v3 .pcPlate{bottom:22px;font-size:8px}.v3 .pcMic{bottom:30px;height:26px;width:17px;left:calc(50% + 24px)}.v3 .pcMic.m2{display:none}.v3 .pcBall{bottom:30px;font-size:13px;left:calc(50% + 48px)}.v3 .pcBottle{display:none}}';
   document.head.appendChild(css3);
+  var css4 = document.createElement('style'); css4.textContent =
+    '.v3 .pcWall{background:linear-gradient(180deg,#f4f6fa,#dfe4ee)}' +
+    '.v3 .pcRow{border:0;height:48px;padding:0 4px}.v3 .pcRow i,.v3 .pcRow i.hot{background:transparent!important;border:0;padding:0 6px}' +
+    '.v3 .pcRow img,.v3 .pcRow svg{height:40px;max-height:42px;max-width:94%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}' +
+    '.v3 .pcWall.dr{background:linear-gradient(180deg,#1b2a4a,#0f1a33)}' +
+    '@media (max-height:480px){.v3 .pcRow img,.v3 .pcRow svg{height:25px;max-height:26px}}';
+  document.head.appendChild(css4);
 
   var TONE = {
     confident: { n: 'Confident', c: '#22c55e', i: '💪' }, humble: { n: 'Humble', c: '#3b82f6', i: '🙏' }, fiery: { n: 'Fiery', c: '#ef4444', i: '🔥' },
@@ -230,6 +237,54 @@
       function () { closeModal(); done(); });
   }
 
+
+  /* ---------- 3D line-up board (match preview) ---------- */
+  var cssL = document.createElement('style'); cssL.textContent =
+    '#modal .mpLU{perspective:900px;margin:0 0 10px;background:radial-gradient(ellipse at 50% 0,#2f5fd0,#16306e 70%);border-radius:14px;padding:10px 6px 14px;border:1px solid #3d63b8}' +
+    '#modal .mpLU h4{margin:0 0 8px;text-align:center;font:800 15px var(--head,system-ui);letter-spacing:.12em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)}' +
+    '#modal .mpLU .mpPitches{gap:10px;transform:rotateX(14deg);transform-origin:50% 100%;transform-style:preserve-3d}' +
+    '#modal .mpLU .mpLabel{color:#fff;font-size:12px;letter-spacing:.1em;text-shadow:0 1px 3px #000}' +
+    '#modal .mpLU .fifa{aspect-ratio:1/1.7;overflow:visible;max-width:none;border:2px solid #fff;border-radius:4px;background:linear-gradient(180deg,#3a3d45,#25272d);box-shadow:0 14px 22px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.1)}' +
+    '#modal .mpLU .fifa .fpl{width:60px}' +
+    '#modal .mpLU .fifa .prate,#modal .mpLU .fifa .ppos,#modal .mpLU .fifa .cbadge{display:none}' +
+    '#modal .mpLU .fifa .prow3{display:block}' +
+    '#modal .mpLU .fifa .pface{width:38px;height:38px;margin:0 auto;border:2px solid #fff;box-shadow:0 5px 8px rgba(0,0,0,.6)}' +
+    '#modal .mpLU .fifa .pface svg{width:100%;height:100%}' +
+    '#modal .mpLU .fifa .fnm2{max-width:none;overflow:visible;white-space:nowrap;display:block;background:#fff;color:#0b1730;font:800 8.5px/1 var(--head,system-ui);padding:2px 4px;margin-top:-4px;border-radius:2px;text-transform:uppercase;box-shadow:0 3px 5px rgba(0,0,0,.5);position:relative}' +
+    '#modal .mpLU .fifa .luCr{position:absolute;right:2px;top:26px;width:18px;height:18px;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}' +
+    '#modal .mpLU .fifa .luCr *{max-width:100%;max-height:100%}' +
+    '@media (max-width:520px){#modal .mpLU .fifa .fpl{width:46px}#modal .mpLU .fifa .pface{width:26px;height:26px}#modal .mpLU .fifa .fnm2{font-size:6.5px;padding:1px 2px}#modal .mpLU .fifa .luCr{width:13px;height:13px;top:20px;right:1px}}';
+  document.head.appendChild(cssL);
+  function lineupBoard(opp, mySide) {
+    try {
+      var box = document.querySelector('#modal .mpPitches'); if (!box || box.parentNode.classList.contains('mpLU')) return;
+      var mine = me(), homeT = mySide === 'h' ? mine : opp, awayT = mySide === 'h' ? opp : mine;
+      var wrapEl = document.createElement('div'); wrapEl.className = 'mpLU'; wrapEl.innerHTML = '<h4>STARTING LINE-UPS</h4>';
+      box.parentNode.insertBefore(wrapEl, box.parentNode.firstChild); wrapEl.appendChild(box);
+      var cols = box.querySelectorAll('.mpPitchCol'), ts = [homeT, awayT];
+      cols.forEach(function (c, i) { c.querySelectorAll('.fpl').forEach(function (p) { var d = document.createElement('span'); d.className = 'luCr'; try { d.innerHTML = crestBaseHTML(ts[i], 18); } catch (e) { } p.appendChild(d); }); });
+      var rows = document.querySelector('#modal .mpTeams'); if (rows) rows.style.display = 'none';
+    } catch (e) { try { console.error(e); } catch (x) { } }
+  }
+
+  /* ---------- full time: other scorelines + league table, with dates ---------- */
+  function fullTimePanels(res) {
+    if (!res || !res.tiers || typeof G === 'undefined') return;
+    var mt = G.teams[G.myTeam], tier = mt.tier, list = res.tiers[tier]; if (!list || !list.length) return;
+    var modal = document.getElementById('modal'); var fx = modal && modal.querySelector('.fixture'); if (!fx || modal.querySelector('.ftPanels')) return;
+    var iso; try { iso = dateForRound(res.round - 1, G.season); } catch (e) { iso = null; }
+    var dt = ''; if (iso) { var d = new Date(iso + 'T12:00:00Z'); dt = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]; }
+    var esc2 = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var rows = list.filter(function (m) { return !(m.h === G.myTeam || m.a === G.myTeam) && m.hg != null; }).map(function (m) {
+      return '<div class="ftR"><span class="h">' + esc2(G.teams[m.h].s) + '</span><b>' + m.hg + ' – ' + m.ag + '</b><span class="a">' + esc2(G.teams[m.a].s) + '</span></div>';
+    }).join('');
+    var tb = sortTable(G, tier), pos = tb.findIndex(function (r) { return r.id === G.myTeam; }), lo = Math.max(0, Math.min(pos - 3, tb.length - 7)), hi = Math.min(tb.length, lo + 7);
+    var trs = tb.slice(lo, hi).map(function (r, i) { var T = G.teams[r.id]; return '<tr' + (r.id === G.myTeam ? ' class="me"' : '') + '><td>' + (lo + i + 1) + '</td><td>' + esc2(T.s) + '</td><td>' + r.p + '</td><td>' + (r.gf - r.ga > 0 ? '+' : '') + (r.gf - r.ga) + '</td><td><b>' + r.pts + '</b></td></tr>'; }).join('');
+    var css = document.getElementById('ftPanelCss'); if (!css) { css = document.createElement('style'); css.id = 'ftPanelCss'; css.textContent = '.ftPanels{margin:10px 0 0;display:grid;gap:10px}.ftPanels h4{margin:0 0 4px;font:700 12px var(--head,system-ui);letter-spacing:.08em;color:#f2b928}.ftPanels h4 small{color:#9aa3ad;font-weight:600;letter-spacing:0;margin-left:6px}.ftR{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}.ftR .a{text-align:left}.ftR .h{text-align:right}.ftR b{min-width:46px;text-align:center}.ftT{width:100%;border-collapse:collapse;font-size:13px}.ftT td{padding:3px 4px;text-align:center}.ftT td:nth-child(2){text-align:left}.ftT tr.me{background:rgba(242,185,40,.16)}'; document.head.appendChild(css); }
+    var box = document.createElement('div'); box.className = 'ftPanels';
+    box.innerHTML = (rows ? '<div><h4>OTHER RESULTS<small>' + esc2(dt) + '</small></h4>' + rows + '</div>' : '') + '<div><h4>TABLE<small>after ' + res.round + ' games · ' + esc2(dt) + '</small></h4><table class="ftT"><tr><td></td><td></td><td>P</td><td>GD</td><td>Pts</td></tr>' + trs + '</table></div>';
+    var host = fx.parentNode; host.insertBefore(box, fx.nextSibling ? fx.nextSibling.nextSibling : null);
+  }
   /* ---------- install, with graceful fallback ---------- */
   function wrap(name, fn) {
     var orig = window[name]; if (typeof orig !== 'function') return;
@@ -238,6 +293,13 @@
   function install() {
     if (typeof openModal !== 'function' || typeof showPressConference !== 'function') return setTimeout(install, 300);
     wrap('showPressConference', pre); wrap('showTeamTalk', talk); wrap('postMatchPress', post);
+
+    var om = window.showMatchdayModal; if (typeof om === 'function') window.showMatchdayModal = function (res) {
+      var r = om.apply(this, arguments);
+      try { fullTimePanels(res); } catch (e) { try { console.error('ftpanels', e); } catch (x) { } }
+      return r;
+    };
+    var o = window.showMatchPreview; if (typeof o === 'function') window.showMatchPreview = function (opp, mySide) { var r = o.apply(this, arguments); setTimeout(function () { lineupBoard(opp, mySide); }, 0); return r; };
   }
   install();
 })();
