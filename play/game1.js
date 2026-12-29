@@ -4093,8 +4093,9 @@ function playContinentalRound(G, key, trophyName, prizeAmt, historyKey, newsKind
     let winner, pens = null;
     if (aggA === aggB) {
       let pa = 0, pb = 0;
-      do { pa += rnd() < 0.75 ? 1 : 0; pb += rnd() < 0.74 ? 1 : 0; } while (pa === pb);
-      pens = [pa + 3, pb + 3]; winner = pa > pb ? A : B;
+      const LP = (G.contDone && G.contDone.pens && G.contDone.k === key && G.contDone.stage === c.stage && contSame(G.contDone.a, A) && contSame(G.contDone.b, B)) ? G.contDone.pens : null;
+      if (LP && LP.a !== LP.b) { pens = [LP.a, LP.b]; winner = LP.a > LP.b ? A : B; }
+      else { do { pa += rnd() < 0.75 ? 1 : 0; pb += rnd() < 0.74 ? 1 : 0; } while (pa === pb); pens = [pa + 3, pb + 3]; winner = pa > pb ? A : B; }
     } else winner = aggA > aggB ? A : B;
     ties.push({ a: A, b: B, leg1, leg2, aggA, aggB, pens, winner, stage: c.stage, single: c.stage === 3 });
   }
@@ -4148,8 +4149,9 @@ function playKnockoutRound(G, comp, rounds, prize) {
     let winner, pens = null;
     if (ctx.hg === ctx.ag) {
       let ph = 0, pa = 0;
-      do { ph += rnd() < 0.76 ? 1 : 0; pa += rnd() < 0.74 ? 1 : 0; } while (ph === pa);
-      pens = [ph + 3, pa + 3]; winner = ph > pa ? h : a;
+      const KP = KL && G.contDone && G.contDone.pens;
+      if (KP && KP.a !== KP.b) { pens = [KP.a, KP.b]; winner = KP.a > KP.b ? h : a; }
+      else { do { ph += rnd() < 0.76 ? 1 : 0; pa += rnd() < 0.74 ? 1 : 0; } while (ph === pa); pens = [ph + 3, pa + 3]; winner = ph > pa ? h : a; }
     } else winner = ctx.hg > ctx.ag ? h : a;
     if (!KL) finishMatch(G, ctx);
     ties.push({ h, a, hg: ctx.hg, ag: ctx.ag, pens, winner, stage: comp.stage });

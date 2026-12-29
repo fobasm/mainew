@@ -597,6 +597,19 @@
       var b4 = ls.board4, on4 = !!(b4 && performance.now() < b4.until); R.b4.m.visible = on4;
       if (on4) { var kk4 = b4.out + '|' + b4.inn; if (R.b4.key !== kk4) { R.b4.key = kk4; var g4 = R.b4.cv.getContext('2d'); g4.fillStyle = '#05070b'; g4.fillRect(0, 0, 256, 160); g4.fillStyle = '#ff2d2d'; g4.fillRect(0, 0, 128, 160); g4.fillStyle = '#18c25a'; g4.fillRect(128, 0, 128, 160); g4.fillStyle = '#fff'; g4.font = '900 86px system-ui,sans-serif'; g4.textAlign = 'center'; g4.textBaseline = 'middle'; g4.fillText(String(b4.out), 64, 86); g4.fillText(String(b4.inn), 192, 86); g4.font = '900 20px system-ui,sans-serif'; g4.fillText('OUT', 64, 18); g4.fillText('IN', 192, 18); R.b4.tx.needsUpdate = true; } }
     } catch (eb4) { }
+    /* the cup: lifted by the winning captain at the end of a final */
+    try {
+      if (!R.tr) {
+        var gm = new T.MeshBasicMaterial({ color: 0xf5c518 }), gd = new T.MeshBasicMaterial({ color: 0xb8860b }), tg = new T.Group();
+        var bs0 = new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.08, 14), gd); bs0.position.y = 0.04; tg.add(bs0);
+        var st0 = new T.Mesh(new T.CylinderGeometry(0.03, 0.05, 0.22, 10), gm); st0.position.y = 0.19; tg.add(st0);
+        var bw0 = new T.Mesh(new T.CylinderGeometry(0.15, 0.05, 0.26, 16), gm); bw0.position.y = 0.43; tg.add(bw0);
+        [-1, 1].forEach(function (sd) { var h0 = new T.Mesh(new T.TorusGeometry(0.08, 0.016, 6, 12), gd); h0.position.set(sd * 0.17, 0.45, 0); tg.add(h0); });
+        tg.scale.set(1.25, 1.25, 1.25); tg.visible = false; scene.add(tg); R.tr = tg;
+      }
+      var cel = ls.cel, tr = cel && cel.tr && ls.ft; R.tr.visible = !!tr;
+      if (tr) { R.tr.position.set(cel.tr.x, cel.tr.y, -cel.tr.z); R.tr.rotation.y = now / 600; }
+    } catch (etr) { }
     var seen = {}, bq = { x: bp.x, z: bp.z };
     people.forEach(function (o) {
       var F = figureFor(o); seen[o.key] = 1;

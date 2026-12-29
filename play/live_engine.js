@@ -4,8 +4,7 @@
  function removeRotateHint() { const r = document.getElementById('rotateHint'); if (r) r.remove(); } function maybeLandscapeHint() {   try { if (localStorage.getItem('mm_rotate_hint')) return; } catch (e) { }   if (!window.matchMedia) return;   const mq = window.matchMedia('(max-width: 760px) and (orientation: portrait)');   const app = document.getElementById('app');   if (!mq.matches || !app || document.getElementById('rotateHint')) return;   try { localStorage.setItem('mm_rotate_hint', '1'); } catch (e) { }   const el = document.createElement('div');   el.id = 'rotateHint';   el.innerHTML = '<span>📱 Turn your phone sideways for the best match view</span><button type="button">Got it</button>';   app.appendChild(el);   const close = () => { el.remove(); if (mq.removeEventListener) mq.removeEventListener('change', onChange); };   const onChange = () => { if (!mq.matches) close(); };   if (mq.addEventListener) mq.addEventListener('change', onChange);   el.querySelector('button').onclick = close;   setTimeout(close, 12000); }  async function requestLiveWakeLock() {   try {     if ('wakeLock' in navigator) liveWakeLock = await navigator.wakeLock.request('screen');   } catch (e) { liveWakeLock = null; } } function releaseLiveWakeLock() {   if (liveWakeLock) { try { liveWakeLock.release(); } catch (e) { } liveWakeLock = null; } } document.addEventListener('visibilitychange', () => {   if (!(window.mmLive && window.mmLive.mode() === '3d')) return;   if (document.visibilityState === 'hidden' && liveState && liveState.started && !liveState.paused && !liveState.ft) livePause();   if (document.visibilityState === 'visible' && liveState) requestLiveWakeLock(); }); function setLiveFullscreen(on) {   const a = document.getElementById('app');   if (!a) return;   a.classList.toggle('live-full', !!on);   if (on) {     a.style.position = 'fixed';     a.style.inset = '0';     a.style.display = 'flex';     a.style.flexDirection = 'column';     a.style.overflow = 'hidden';     a.style.zIndex = '500';     requestLiveWakeLock();   } else {     a.style.position = '';     a.style.inset = '';     a.style.display = 'block';     a.style.flexDirection = '';     a.style.overflow = '';     a.style.zIndex = '';     releaseLiveWakeLock();     removeRotateHint();   } }
 
 function afterLeaguePortion(res) {
-  if (G.cup.mine) { pendingRoundResult = res; startLiveCup(); }
-  else { afterRound(); showMatchdayModal(res); }
+  afterRound(); showMatchdayModal(res);
 }
 function beginLiveMatch(ctx, m, kind, tier) {
   G.liveView = '3d';   /* 3D-only: the 2D view is not offered in this build */
@@ -124,7 +123,7 @@ function showLivePlayerCard(side, i) {
 function showFullTimeCard() {   const pitch = $('#livePitch'); if (!pitch || $('#liveFT')) return;   const ls = liveState, H = G.teams[ls.ctx.h], A = G.teams[ls.ctx.a];   const sc = $('#liveScore');   const el = document.createElement('div');   el.id = 'liveFT';   el.innerHTML = `<small>FULL TIME</small><b>${esc(H.s)} ${esc(sc ? sc.textContent : '')} ${esc(A.s)}</b>`;   pitch.appendChild(el); } function liveControls() {
   const ls = liveState, c = $('#liveCtl'); if (!c) return;
   let h = '';
-  if (ls.ft) h = `<button class="chip" id="liveDone">Full time — see the report</button>`;
+  if (ls.ft) h = (ls.pso && !ls.pso.done) ? `<button class="chip" disabled>Penalty shootout…</button>` : `<button class="chip" id="liveDone">Full time — see the report</button>`;
   else if (!ls.started) h = `<button class="chip" id="liveGo">Kick off</button>`;
   else h = `<button class="chip" id="livePause" aria-pressed="${!!ls.paused}">${ls.paused ? 'Resume' : 'Pause'}</button><button class="chip" id="liveSkip">Show results</button>`;
   if (!ls.ft) {
@@ -468,7 +467,7 @@ function skipLive() {
   const ls = liveState;
   if (!ls || ls.ft || ls.leaving) return;
   if (ls.timer) { clearTimeout(ls.timer); ls.timer = null; }
-  ls.paused = false; ls.sp = null; ls.injury = null;
+  ls._skipped = true; ls.paused = false; ls.sp = null; ls.injury = null;
   if (ls.half === 1) {
     aiSubs(G, ls.ctx);
     runPeriod(G, ls.ctx, 46, 92);
@@ -560,20 +559,20 @@ function endLive() {
   try { musicFade(0.25 * musicVol, 2000); } catch (x) { if (bgMusic) bgMusic.volume = 0.25; }
   finishMatch(G, ls.ctx);
   try { fullTimeSting(ls.mySide === 'h' ? ls.ctx.hg : ls.ctx.ag, ls.mySide === 'h' ? ls.ctx.ag : ls.ctx.hg); } catch (x) { }
+  if (ls.kind === 'playoff') { poLiveDone(ls); return; }
+  if (ls.kind === 'cont') { try { const L = contPending(); if (L && ls.pso) { const hA = contHome(L) === L.a; L.pens = { a: hA ? ls.pso.ph : ls.pso.pa, b: hA ? ls.pso.pa : ls.pso.ph }; } } catch (x) { } endLiveCont(ls); return; }
   if (ls.kind === 'cup') {
     let pens = null, winner;
     if (ls.ctx.hg === ls.ctx.ag) {
       let ph = 0, pa = 0;
-      do { ph += rnd() < 0.76 ? 1 : 0; pa += rnd() < 0.74 ? 1 : 0; } while (ph === pa);
-      pens = [ph + 3, pa + 3];
+      if (ls.pso) { ph = ls.pso.ph; pa = ls.pso.pa; pens = [ph, pa]; }
+      else { do { ph += rnd() < 0.76 ? 1 : 0; pa += rnd() < 0.74 ? 1 : 0; } while (ph === pa); pens = [ph + 3, pa + 3]; }
       winner = ph > pa ? ls.m.h : ls.m.a;
     } else winner = ls.ctx.hg > ls.ctx.ag ? ls.m.h : ls.m.a;
     const result = { h: ls.m.h, a: ls.m.a, hg: ls.ctx.hg, ag: ls.ctx.ag, pens, winner, stage: G.cup.stage, ev: ls.ctx.ev };
     finishMyCupTie(G, result);
     liveState = null;
-    const res = pendingRoundResult; pendingRoundResult = null;
-    afterRound();
-    showMatchdayModal(res);
+    afterCupMatchday({ cup: G.cup.ties });
     return;
   }
   commitMatch(G, ls.tier, ls.m, ls.ctx);
