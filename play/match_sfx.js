@@ -85,7 +85,18 @@
     var n = singNode; singNode = null; if (!n) return; 
     try { var t = n.c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + (fade || 1.2)); n.s.stop(t + (fade || 1.2) + 0.1); } catch (e) { }
   }
+  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'k';
+  var musicHeld = false;
+  function musicDuck() {
+    try {
+      var live = typeof liveState !== 'undefined' && liveState && liveState.started && !liveState.ft;
+      if (typeof bgMusic === 'undefined' || !bgMusic) return;
+      if (live) { if (!bgMusic.paused) { bgMusic.pause(); musicHeld = true; } }
+      else if (musicHeld) { musicHeld = false; if (typeof musicOn !== 'undefined' && musicOn) bgMusic.play().catch(function () { }); }
+    } catch (e) { }
+  }
   setInterval(function () {
+    musicDuck();
     try {
       DBG.sfx.bufs = Object.keys(BUF).filter(function (k) { return BUF[k] && BUF[k].duration; }).join(',');
       DBG.sfx.wrapped = !!(window.bsPass && window.bsPass.__sfx);

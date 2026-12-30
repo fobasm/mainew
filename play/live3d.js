@@ -580,8 +580,9 @@ function l3refName(title, kind) {
   if (/OFFSIDE/.test(t)) return 'offside'; if (/INDIRECT/.test(t)) return 'indirect'; if (/FREE KICK|FOUL/.test(t)) return 'direct'; if (/SUBSTITUTION/.test(t)) return 'sub';
   if (kind === 'goal' || /GOAL/.test(t)) return 'goal'; return null;
 }
+function k0(a, b) { return a + '_' + b; }
 function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
-  const D = (window.MM_DBG = window.MM_DBG || {}), R = (D.ref = D.ref || { shown: 0, fallback: 0, err: [], set: '' }); R.set = l3refSet(ls); const im = l3refImg(R.set, nm); if (!im) { R.fallback++; return false; } R.shown++;
+  const D = (window.MM_DBG = window.MM_DBG || {}), R = (D.ref = D.ref || { shown: 0, fallback: 0, err: [], set: '' }); R.set = l3refSet(ls); const im = l3refImg(R.set, nm); if (!im) { R.fallback++; R.miss = k0(R.set, nm); return false; } R.shown++;
   const u = H / 390, tw = Math.max(128, Math.min(H * 0.46, W * 0.27, 230)), th = tw * im.naturalHeight / im.naturalWidth, e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
   const x = W * 0.73 - tw / 2 + (1 - ee) * tw * 1.2, y = H * 0.5 - th / 2 - 10 * u;
   c.save(); c.globalAlpha = Math.min(1, al * 1.5); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 14 * u; c.shadowOffsetY = 6 * u; c.drawImage(im, x, y, tw, th); c.shadowColor = 'transparent';
@@ -595,6 +596,7 @@ function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
   c.restore(); return true;
 }
 function l3evt(c, W, H, al, el, title, sub, col, kind) {
+  try { (window.MM_VER = window.MM_VER || {}).l3 = 'k'; const R0 = ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })); R0.calls = (R0.calls || 0) + 1; R0.last = String(title).slice(0, 14); } catch (e) { }
   { const nm = l3refName(title, kind); if (nm) { l3refcard(c, L3REF.ls, W, H, al, el, title, sub, kind, nm); return; } }
   kind = (kind === 'ref') ? 'inj' : kind;
   const u = H / 390, s = Math.max(112, Math.min(H * 0.38, W * 0.27, 210)), e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
