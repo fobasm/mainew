@@ -6,13 +6,15 @@
   var DBG = (window.MM_DBG = window.MM_DBG || {}); DBG.sfx = { plays: {}, skip: '', err: [], loadErr: [] };
   var FAIL = {}, BUF = {}, LAST = {}, endIdx = Math.floor(Math.random() * 2), singNode = null;
   function ctxOk() { try { return typeof ac === 'function' ? ac() : null; } catch (e) { return null; } }
+  var DEC = null; function decCtx() { try { if (!DEC) { var C = window.AudioContext || window.webkitAudioContext; DEC = new C(); } } catch (e) { } return DEC; }
   function load(k) {
-    var c = ctxOk(); if (!c || BUF[k]) return; BUF[k] = 1;
-    fetch(FILES[k]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
-        .then(function (buf) { BUF[k] = buf; }).catch(function (e) { delete BUF[k]; FAIL[k] = 1; DBG.sfx.loadErr.push(k + ': ' + (e && e.message || e)); });
+    if (BUF[k] || FAIL[k]) return; var c = decCtx(); if (!c) return; BUF[k] = 1;
+    fetch(FILES[k], { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (b) { return c.decodeAudioData(b); })
+      .then(function (buf) { BUF[k] = buf; }).catch(function (e) { delete BUF[k]; FAIL[k] = 1; DBG.sfx.loadErr.push(k + ': ' + (e && e.message || e)); });
   }
   function loadAll() { Object.keys(FILES).concat(['goal.mp3']).forEach(function (k) { if (FILES[k]) load(k); }); }
-  document.addEventListener('click', loadAll, { once: true });
+  loadAll(); document.addEventListener('click', loadAll, { once: true });
   document.addEventListener('touchstart', loadAll, { once: true, passive: true });
   function vol() { try { return typeof sfxVol === 'number' ? sfxVol : 1; } catch (e) { return 1; } }
   function on() { try { return !(typeof soundOn !== 'undefined' && !soundOn) && !document.hidden && vol() > 0; } catch (e) { return true; } }
@@ -85,7 +87,7 @@
     var n = singNode; singNode = null; if (!n) return; 
     try { var t = n.c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + (fade || 1.2)); n.s.stop(t + (fade || 1.2) + 0.1); } catch (e) { }
   }
-  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'k';
+  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'l';
   var musicHeld = false;
   function musicDuck() {
     try {
