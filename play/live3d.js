@@ -584,8 +584,9 @@ function l3refName(title, kind) {
 function k0(a, b) { return a + '_' + b; }
 function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
   const D = (window.MM_DBG = window.MM_DBG || {}), R = (D.ref = D.ref || { shown: 0, fallback: 0, err: [], set: '' }); R.set = l3refSet(ls); const im = l3refImg(R.set, nm); if (!im) { R.fallback++; R.miss = k0(R.set, nm); return false; } R.shown++;
-  const u = H / 390, tw = Math.max(128, Math.min(H * 0.46, W * 0.27, 230)), th = tw * im.naturalHeight / im.naturalWidth, e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
-  const x = W * 0.73 - tw / 2 + (1 - ee) * tw * 1.2, y = H * 0.5 - th / 2 - 10 * u;
+  const slot = L3REF.slot || 0; L3REF.slot = slot + 1;
+  const u = H / 390, tw = Math.max(104, Math.min(H * 0.27, W * 0.14, 170)), th = tw * im.naturalHeight / im.naturalWidth, e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
+  const x = W * 0.835 - tw / 2 + (1 - ee) * tw * 1.4, y = H * 0.19 + slot * (th + tw * 0.34 + 10 * u);
   c.save(); c.globalAlpha = Math.min(1, al * 1.5); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 14 * u; c.shadowOffsetY = 6 * u; c.drawImage(im, x, y, tw, th); c.shadowColor = 'transparent';
   const tx = String(title || '').toUpperCase(), sb = String(sub || '');
   if (nm === 'goal' || nm === 'sub' || nm === 'cards' || sb) {
@@ -597,7 +598,7 @@ function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
   c.restore(); return true;
 }
 function l3evt(c, W, H, al, el, title, sub, col, kind) {
-  try { (window.MM_VER = window.MM_VER || {}).l3 = 'o'; const R0 = ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })); R0.calls = (R0.calls || 0) + 1; R0.last = String(title).slice(0, 14); } catch (e) { }
+  try { (window.MM_VER = window.MM_VER || {}).l3 = 'p'; const R0 = ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })); R0.calls = (R0.calls || 0) + 1; R0.last = String(title).slice(0, 14); } catch (e) { }
   { const nm = l3refName(title, kind); if (nm) { l3refcard(c, L3REF.ls, W, H, al, el, title, sub, kind, nm); return; } }
   kind = (kind === 'ref') ? 'inj' : kind;
   const u = H / 390, s = Math.max(112, Math.min(H * 0.38, W * 0.27, 210)), e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
@@ -640,7 +641,7 @@ function l3profile(c, ls, W, H, al, ent, pid, side, line1, line2) {
   let p = idx >= 0 ? xi[idx] : null; if (!p) { const T = G.teams[side === 'h' ? ctx.h : ctx.a]; p = T && T.squad ? T.squad.find(q => q.id === pid) : null; } if (!p) return;
   const slots = side === 'h' ? ctx.slotsH : ctx.slotsA, pos = idx >= 0 ? (slots[idx] || p.pos) : p.pos, kit = L && L.kit ? L.kit[side] : { shirt: '#888888' }, fc = p.face || {}, team = G.teams[side === 'h' ? ctx.h : ctx.a];
   const now = performance.now(), u = H / 390, ch = Math.max(120, Math.min(H * 0.5, 230)), cw = Math.min(ch * 0.68, W * 0.36), r = 12 * u, e = Math.max(0.02, ent), slide = (1 - Math.min(1, 1 - ent)) ; 
-  const x = W * 0.2 - (e > 0 ? (e) * (cw + W * 0.14) : 0), y = Math.max(H * 0.2, H * 0.5 - ch / 2 + 6 * u);
+  const x = W * 0.07 - (e > 0 ? (e) * (cw + W * 0.14) : 0), y = H * 0.19;
   const flip = Math.max(0.06, Math.sin(Math.min(1, al * 1.4) * 1.5708)), tilt = Math.sin(now / 700) * 0.1, sx = flip * (0.94 + 0.06 * Math.cos(tilt * 2)), sk = Math.sin(tilt) * 0.06;
   c.save(); c.globalAlpha = Math.min(1, al * 1.6); const cx = x + cw / 2, cy = y + ch / 2; c.translate(cx, cy); c.transform(sx, sk, 0, 1, 0, 0); c.translate(-cx, -cy);
   c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 20 * u; c.shadowOffsetX = -7 * u; c.shadowOffsetY = 11 * u;
@@ -894,24 +895,171 @@ function r3subCard(c, ls, W, H, now) {
   c.restore();
 }
 
-/* ===== live commentary line (bottom of the screen) ===== */
-function l3cm(ls, text, force) { try { if (!l3on() || !ls || !text) return; const now = performance.now(); if (!force && ls._cm && now - ls._cm.t0 < 2300) return; ls._cm = { t: text, t0: now }; } catch (e) { } }
+/* ===================== COMMENTARY v2: two voices, context, stats ===================== */
+const L3VOICE = { p: { nm: 'SIPHO DUBE', role: 'COMMENTARY', col: '#f5c518', ini: 'SD' }, c: { nm: 'THABO KHUMALO', role: 'ANALYST', col: '#4cc9f0', ini: 'TK' } };
+function l3pick(ls, arr) { const H = ls._cmH || (ls._cmH = []); let pool = arr.filter(t => H.indexOf(t) < 0); if (!pool.length) pool = arr; const t = pool[Math.floor(Math.random() * pool.length)]; H.push(t); if (H.length > 40) H.shift(); return t; }
+function l3fill(t, d) { return String(t).replace(/\{(\w+)\}/g, (m, k) => (d && d[k] != null ? d[k] : '')); }
+function l3cmPush(ls, who, text, prio, delay) {
+  try {
+    if (!l3on() || !ls || !text) return; const now = performance.now(), Q = ls._cmQ || (ls._cmQ = []);
+    prio = prio || 0; if (prio < 2 && Q.length >= 4) { const i = Q.findIndex(q => q.prio === 0); if (i >= 0) Q.splice(i, 1); else return; }
+    if (prio === 0 && ls._cmLastAt && now - ls._cmLastAt < 1800 && Q.length) return;
+    Q.push({ who, t: text, prio, at: now + (delay || 0), made: now }); Q.sort((a, b) => b.prio - a.prio || a.at - b.at);
+  } catch (e) { }
+}
+function l3cm(ls, text, force) { l3cmPush(ls, 'p', text, force ? 2 : 0); }
+function l3tn(ls, s) { try { return G.teams[s === 'h' ? ls.ctx.h : ls.ctx.a].s; } catch (e) { return ''; } }
+function l3pl(ls, k) { try { return k ? bsPlayerAt(ls, k) : null; } catch (e) { return null; } }
+function l3ln(ls, k) { const p = l3pl(ls, k); return p ? (p.last || p.name || '') : ''; }
+function l3score(ls, upTo) { let h = 0, a = 0; (ls.ctx.ev || []).forEach(e => { if (e.type === 'goal' && (upTo ? (e === upTo || e.min < upTo.min) : e.min <= ls.minute)) { if (e.side === 'h') h++; else a++; } }); return [h, a]; }
+function l3stats(ls) { return ls._cs || (ls._cs = { poss: { h: 0, a: 0 }, sh: { h: 0, a: 0 }, sot: { h: 0, a: 0 }, fl: { h: 0, a: 0 }, co: { h: 0, a: 0 }, touch: {}, pass: { h: 0, a: 0 } }); }
+function l3possPct(ls) { const S = l3stats(ls), t = S.poss.h + S.poss.a; return t < 4000 ? null : Math.round(S.poss.h / t * 100); }
+function l3cmGoal(ls, ge) {
+  const S = l3stats(ls), sc = l3score(ls, ge), sd = ge.side, o = sd === 'h' ? 'a' : 'h', mine = sd === 'h' ? sc[0] : sc[1], theirs = sd === 'h' ? sc[1] : sc[0];
+  const d = { S: ge.sName || 'The striker', s: (ge.sName || '').split(' ').slice(-1)[0], A: ge.aName ? ge.aName.split(' ').slice(-1)[0] : '', T: l3tn(ls, sd), O: l3tn(ls, o), m: ge.min, sc: sc[0] + '-' + sc[1], my: mine, th: theirs };
+  const gs = (ls.ctx.ev || []).filter(e => e.type === 'goal' && e.scorer === ge.scorer && (e === ge || e.min < ge.min)).length;
+  const first = sc[0] + sc[1] === 1, equal = mine === theirs, lead = mine === theirs + 1 && !equal, pen = ge.penalty;
+  let main;
+  if (pen) main = l3pick(ls, ['GOAL! {s} sends the keeper the wrong way from the spot!', 'Cool as you like! {S} converts the penalty!', '{s} steps up and buries it! Penalty scored!', 'No mistake from twelve yards, {S} makes it {sc}!']);
+  else if (gs >= 3) main = '{S} HAS A HAT-TRICK! Unbelievable scenes!';
+  else if (gs === 2) main = l3pick(ls, ['And {S} has two! A brace for {s}!', '{S} again! Second goal of the day for the {T} man!']);
+  else if (ge.min <= 5) main = l3pick(ls, ['GOAL! An early goal and {S} has {T} in front!', 'Almost straight away! {S} scores after {m} minutes!']);
+  else if (ge.min >= 85) main = l3pick(ls, ['GOAL! Late, late drama! {S} scores in the {m}th minute!', 'In the dying minutes, {S} finds the net!']);
+  else main = l3pick(ls, ['GOOOAL! {S} scores for {T}!', 'It\'s in! {S} puts it away, {T} score!', 'GOAL! A lovely finish from {S}!', '{S}! He\'s found the net! {sc}!', 'GOAL for {T}! {S} makes it {sc}!']);
+  l3cmPush(ls, 'p', l3fill(main, d), 2);
+  if (ge.aName && !pen) l3cmPush(ls, 'p', l3fill(l3pick(ls, ['Lovely ball in from {A}.', '{A} with the assist, a terrific delivery.', 'The pass from {A} was perfect.', '{A} picks him out, and he does the rest.']), d), 1, 1800);
+  let ctx;
+  if (first && ge.min <= 20) ctx = ['That\'s the breakthrough {T} wanted, they started well.', 'An early goal can settle the nerves. {T} have the lead.'];
+  else if (first) ctx = ['The deadlock is broken! That changes the whole game.', 'Finally, the first goal. {O} will have to respond now.'];
+  else if (equal) ctx = ['They\'re level! {T} have hit back and {O} will be disappointed.', 'All square at {sc}. Game on again!', 'That\'s a big moment, {T} are back in it.'];
+  else if (lead) ctx = ['{T} take the lead! {O} are in trouble now.', 'They go ahead, and the home crowd will love it.'.replace('the home crowd', 'the supporters'), 'A big goal, {T} turn it around.'];
+  else if (mine - theirs >= 2) ctx = ['That feels like a decisive goal. {O} have a mountain to climb.', 'Two goals clear and {T} are cruising.', '{O} look rattled, they\'ve lost their shape.'];
+  else ctx = ['A consolation, but {O} are still in this one.', 'It makes it interesting, {T} are back within one.'];
+  if (ge.min >= 80 && !equal && mine > theirs && mine - theirs === 1) ctx = ['{T} have the lead with ' + (90 - ge.min) + ' minutes to go. Can they hold on?'];
+  l3cmPush(ls, 'c', l3fill(l3pick(ls, ctx), d), 1, pen ? 2600 : 3800);
+}
+function l3cmSet(ls, sp) {
+  const sd = sp.side, d = { T: l3tn(ls, sd), O: l3tn(ls, sd === 'h' ? 'a' : 'h'), P: l3ln(ls, sp.takerKey), m: ls.minute }, S = l3stats(ls);
+  if (sp.type === 'corner') { S.co[sd]++; l3cmPush(ls, 'p', l3fill(l3pick(ls, ['Corner for {T}. {P} will take it.', '{T} win a corner. {P} over the ball.', 'Behind for a corner, {P} to deliver.', 'Another corner for {T}, {P} jogs over.']), d), 1); if (Math.random() < 0.5) l3cmPush(ls, 'c', l3fill(l3pick(ls, ['Everyone is up for this one. Big bodies in the box.', 'Watch the near post, that\'s where {T} like to attack it.', 'The {O} keeper will want to command his area here.', 'Set pieces are so important at this level.']), d), 0, 2400); }
+  else if (sp.type === 'freekick') { let near = false; try { const b = ls.bs; near = b && (sd === 'h' ? b.x > 78 : b.x < 27); } catch (e) { } l3cmPush(ls, 'p', l3fill(near ? l3pick(ls, ['Free kick in a dangerous position! {P} stands over it.', 'A shooting chance for {T}! {P} will have a go.', 'That\'s in range! {P} eyes it up.']) : l3pick(ls, ['Free kick to {T}. {P} will look to get it forward.', '{P} takes it quickly, {T} restart.', 'Play halted, free kick for {T}.']), d), 1); if (near) l3cmPush(ls, 'c', l3fill(l3pick(ls, ['The wall is set. Everything depends on the delivery here.', '{P} has a decent strike on him, the keeper will be nervous.', 'Dangerous. {O} have to be careful, you can see it in the wall.']), d), 0, 2400); }
+  else if (sp.type === 'throwin') { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['Throw-in to {T}, {P} takes it.', 'Out of play, {T} get the throw.', '{P} with a long throw to restart.', 'Ball over the line, {T} will throw it in.']), d), 0); }
+  else if (sp.type === 'penalty') { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['PENALTY! The referee points to the spot!', 'The referee has given a penalty! Huge moment!', 'He\'s pointed to the spot! Penalty to {T}!']), d), 2); l3cmPush(ls, 'c', l3fill(l3pick(ls, ['Contact was clear, there\'s no argument from me.', 'The keeper will fancy this, it\'s all about nerve now.', 'Whoever takes it, the pressure is enormous.']), d), 1, 2600); l3cmPush(ls, 'p', l3fill('{P} places the ball. The stadium holds its breath.', d), 1, 5200); }
+}
+function l3cmFlash(ls, f) {
+  const t = String(f.title || '').toUpperCase(), sub = String(f.sub || ''), d = { sub: sub, m: ls.minute };
+  if (/OFFSIDE/.test(t)) { l3cmPush(ls, 'p', l3pick(ls, ['The flag goes up. Offside!', 'Offside! The linesman had no hesitation.', 'Caught offside, the attack breaks down.', 'He\'s strayed offside there, free kick the other way.']), 1); if (Math.random() < 0.4) l3cmPush(ls, 'c', l3pick(ls, ['Good defensive line, that. They stepped up as one.', 'He was fractionally ahead, the timing of the run was a touch early.', 'The offside trap worked to perfection.']), 0, 2200); }
+  else if (/INJURY/.test(t)) { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['{sub}. He\'s down and the physios are coming on.', 'Concern here, {sub}, receiving treatment.']), d), 1); l3cmPush(ls, 'c', l3pick(ls, ['You never like to see that. Let\'s hope it\'s nothing serious.', 'The bench will be having a look at their options.']), 0, 2600); }
+  else if (/SUBSTITUTION/.test(t)) { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['A change to make: {sub}.', 'Substitution. {sub}.', 'The manager makes a switch: {sub}.']), d), 1); l3cmPush(ls, 'c', l3pick(ls, ['Fresh legs, and you can see the intention from the touchline.', 'That one is tactical, he wants more energy in midfield.', 'A bold change. Let\'s see if it pays off.']), 0, 2800); }
+}
+function l3cmFiller(ls) {
+  const S = l3stats(ls), m = ls.minute, sc = l3score(ls), pp = l3possPct(ls), h = l3tn(ls, 'h'), a = l3tn(ls, 'a'), rem = Math.max(0, (ls.half === 1 ? 45 : 90) - m);
+  const lead = sc[0] > sc[1] ? 'h' : sc[1] > sc[0] ? 'a' : null, trail = lead ? (lead === 'h' ? 'a' : 'h') : null, d = { h, a, sc: sc[0] + '-' + sc[1], rem, m, sh: S.sh.h, sa: S.sh.a };
+  const pool = [];
+  if (pp != null) { const dom = pp >= 58 ? 'h' : pp <= 42 ? 'a' : null; if (dom) pool.push(['c', l3fill('{x} are seeing a lot of the ball, around ' + (dom === 'h' ? pp : 100 - pp) + '% possession.', { x: dom === 'h' ? h : a })], ['c', l3fill('{x} are controlling the tempo, the other side just can\'t get hold of it.', { x: dom === 'h' ? h : a })]); else pool.push(['c', 'Very even in terms of possession, neither side can take control.']); }
+  if (S.sh.h + S.sh.a >= 3) pool.push(['c', l3fill('The shot count is {sh} to {sa} so far.', d)]);
+  if (S.fl.h + S.fl.a >= 4) pool.push(['c', 'It\'s getting a bit niggly, a lot of fouls in this spell. The referee needs to keep a lid on it.']);
+  if (S.co.h + S.co.a >= 3) pool.push(['c', l3fill('{n} corners already, there\'s plenty of pressure from both sides.', { n: S.co.h + S.co.a })]);
+  if (lead && m >= 60 && m < 90) pool.push(['p', l3fill('{x} lead {sc} with ' + Math.max(1, 90 - m) + ' to play.', { x: lead === 'h' ? h : a, sc: sc[0] + '-' + sc[1] })], ['c', l3fill('{t} will need to throw a few more men forward soon.', { t: trail === 'h' ? h : a })]);
+  if (!lead && m >= 30) pool.push(['c', l3fill('Level at {sc} and it\'s still anyone\'s game.', d)]);
+  if (m >= 75 && lead) pool.push(['c', l3fill('{x} are starting to manage the game now, taking their time over restarts.', { x: lead === 'h' ? h : a })]);
+  if (m >= 80 && !lead) pool.push(['p', 'The clock is ticking and neither side has found a way through.']);
+  if (m >= 78 && m < 90) pool.push(['p', 'Into the final stretch now. Every challenge matters.']);
+  [['h', ls.ctx.xiH], ['a', ls.ctx.xiA]].forEach(([s, xi]) => { try { const T = G.teams[s === 'h' ? ls.ctx.h : ls.ctx.a]; if (T && T.formation && Math.random() < 0.5) pool.push(['c', '{x} lining up in a ' + T.formation + ' today. You can see the shape when they lose the ball.'.replace('{x}', T.s)]); const bp = xi.slice().sort((x, y) => (y.rating || 0) - (x.rating || 0))[0]; if (bp && Math.random() < 0.5) pool.push(['c', (bp.last || bp.name) + ' is the quality player for ' + T.s + ', rated ' + Math.round(bp.rating) + '. Look for him to take the game by the scruff of the neck.']); const yg = xi.filter(p => p.age && p.age <= 20)[0]; if (yg) pool.push(['p', 'Only ' + yg.age + ' years old and ' + (yg.last || yg.name) + ' is playing without fear.']); const vt = xi.filter(p => p.age && p.age >= 33)[0]; if (vt) pool.push(['c', (vt.last || vt.name) + ' with all that experience at ' + vt.age + '. That calm head is so valuable for ' + T.s + '.']); const gs = xi.filter(p => (p.goals || 0) >= 6)[0]; if (gs) pool.push(['p', (gs.last || gs.name) + ' has ' + gs.goals + ' goals this season, you can\'t take your eyes off him.']); } catch (e) { } });
+  const T0 = S.touch, top = Object.keys(T0).sort((x, y) => T0[y] - T0[x])[0]; if (top && T0[top] >= 6) pool.push(['p', l3ln(ls, top) + ' has been involved in everything, he keeps popping up on the ball.']);
+  pool.push(['c', 'The crowd are right behind them, you can feel the noise in the stands.'], ['c', 'It\'s a good spell for the neutral, end to end stuff.'], ['p', 'Quiet moment as the players settle again.'], ['c', 'Concentration is key now. One lapse can decide it.'], ['c', 'The pitch is holding up well, a real carpet out there.'], ['p', 'The ball goes back to the keeper, and they regroup.']);
+  const it = pool[Math.floor(Math.random() * pool.length)], H = ls._cmH || (ls._cmH = []); let pick = it; for (let i = 0; i < 6; i++) { const q = pool[Math.floor(Math.random() * pool.length)]; if (H.indexOf(q[1]) < 0) { pick = q; break; } } H.push(pick[1]); if (H.length > 40) H.shift();
+  l3cmPush(ls, pick[0], pick[1], 0);
+}
+function l3cmFlow(ls, now) {
+  const f = ls._cmF || (ls._cmF = {}), sc = l3score(ls), h = l3tn(ls, 'h'), a = l3tn(ls, 'a'), S = l3stats(ls), pp = l3possPct(ls), d = { h, a, sc: sc[0] + '-' + sc[1], sh: S.sh.h, sa: S.sh.a, pp: pp == null ? 50 : pp, pq: pp == null ? 50 : 100 - pp };
+  if (ls.started && !f.ko) { f.ko = 1; l3cmPush(ls, 'p', l3fill(l3pick(ls, ['And we are underway! {h} against {a}.', 'The referee blows and {h} v {a} is off!', 'Kick-off! {h} take on {a}, what a night for it.']), d), 2); l3cmPush(ls, 'c', l3pick(ls, ['Both sides have a lot to play for, I expect an intense opening.', 'Early on it\'s about who settles quicker. Keep an eye on the midfield battle.']), 1, 3000); }
+  if (ls.minute >= 45 && ls.half === 1 && !f.ht && !ls.ft) { f.ht = 1; l3cmPush(ls, 'p', l3fill('That is half-time. {h} {sc} {a}.', d), 2); l3cmPush(ls, 'c', l3fill('Shots {sh}-{sa}, possession {pp}% to {pq}%. Plenty to discuss in the dressing rooms.', d), 1, 3200); }
+  if (ls.half === 2 && ls.started && !f.h2 && ls.minute >= 46) { f.h2 = 1; l3cmPush(ls, 'p', l3pick(ls, ['The second half is underway.', 'We\'re back for the second half, and it\'s all to play for.']), 2); }
+  if (ls.minute >= 75 && !f.m75 && !ls.ft) { f.m75 = 1; l3cmPush(ls, 'c', l3fill('Fifteen minutes left, and it\'s {sc}. Substitutions could be the difference now.', d), 1); }
+  if (ls.minute >= 89 && !f.m90 && !ls.ft) { f.m90 = 1; const ad = 2 + Math.floor(Math.random() * 4); l3cmPush(ls, 'p', l3fill('We are into added time. The fourth official shows ' + ad + ' minutes.', d), 1); }
+  if (ls.ft && !f.ft) { f.ft = 1; const w = sc[0] > sc[1] ? h : sc[1] > sc[0] ? a : null; l3cmPush(ls, 'p', l3fill(w ? 'Full-time! {h} {sc} {a}. ' + w + ' take the points!' : 'Full-time! {h} {sc} {a}. Honours even.', d), 2); l3cmPush(ls, 'c', w ? l3pick(ls, ['A deserved result in the end, they wanted it more.', 'You have to give them credit, they kept going to the final whistle.', 'A hard-fought win that will do wonders for confidence.']) : l3pick(ls, ['Neither side will be entirely happy with that.', 'A fair result on the balance of play, I would say.']), 1, 3200); }
+}
+function l3cmPass(ls, st) {
+  const S = l3stats(ls), now = performance.now(); S.touch[st.f] = (S.touch[st.f] || 0) + 1; const sd = st.f[0]; S.pass[sd]++;
+  if (ls._cmLastAt && now - ls._cmLastAt < 2400) return; if (Math.random() > 0.5) return;
+  const A = l3pl(ls, st.f), B = l3pl(ls, st.t); if (!A || !B || A === B) return;
+  const pa = ls.pos[st.f], pb = ls.pos[st.t]; if (!pa || !pb) return; const dist = Math.hypot((pa.x - pb.x) * 1.05, (pa.y - pb.y) * 0.68), fwd = sd === 'h' ? pb.x - pa.x : pa.x - pb.x;
+  const d = { P: A.last || A.name, Q: B.last || B.name, T: l3tn(ls, sd) };
+  let arr;
+  if (A.pos === 'GK') arr = ['{P} rolls it out to {Q}.', '{P} launches it long, {Q} is the target.', '{P} plays out from the back to {Q}.'];
+  else if (dist > 27) arr = ['{P} sends a long ball forward for {Q}.', 'Big switch from {P}, finding {Q}!', '{P} goes long, looking for {Q}.', 'A raking pass from {P} to {Q}.', '{P} tries the diagonal and {Q} brings it down nicely.'];
+  else if (fwd > 14) arr = ['{P} threads it through to {Q}, they\'re breaking forward!', 'Quick thinking from {P}, {Q} is away!', '{P} splits the lines with a pass to {Q}.', '{Q} is in space, found by {P}.'];
+  else if (fwd < -8) arr = ['{P} plays it back to {Q}, {T} reset.', '{T} go back to {Q}, looking for another way through.', '{P} recycles it to {Q}. Patient play from {T}.'];
+  else arr = ['{P} finds {Q}.', '{P} plays it simply to {Q}.', '{P} lays it off to {Q}.', 'Neat from {P}, {Q} takes over.', '{Q} receives from {P}.', '{P} slips it into {Q}\'s feet.', '{T} keep it moving, {P} to {Q}.'];
+  l3cmPush(ls, Math.random() < 0.2 ? 'c' : 'p', l3fill(l3pick(ls, arr), d), 0);
+}
+function l3cmShot(ls, st) {
+  const S = l3stats(ls), sd = st.k && ls.bs ? (ls._lastHolder ? ls._lastHolder[0] : 'h') : 'h', who = st.who || 'The striker', gk = st.gk || 'the keeper', d = { P: who, G: gk, T: l3tn(ls, sd) };
+  S.sh[sd]++; if (st.k === 'goal' || st.k === 'saved' || st.k === 'post') S.sot[sd]++;
+  if (st.k === 'goal') return;
+  if (st.k === 'saved') { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['{P} shoots... saved by {G}!', '{P} lets fly, but {G} gets down to save!', 'Good effort from {P}, {G} is equal to it.', '{G} stands tall and keeps it out!']), d), 2); l3cmPush(ls, 'c', l3fill(l3pick(ls, ['Fantastic positioning from {G}, he made himself big.', 'That would have beaten most keepers, {G} was superb.', 'Hit it hard but straight at him, you have to place that.']), d), 0, 2200); }
+  else if (st.k === 'post') { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['{P} hits the post!', 'Off the woodwork from {P}! So close!', 'The upright saves them! {P} can\'t believe it.']), d), 2); l3cmPush(ls, 'c', 'Inches. Absolute inches from being a goal.', 0, 2200); }
+  else { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['{P} drags it wide.', 'Over the bar from {P}.', '{P} blazes it over, he should have done better.', 'Wide of the post! {P} wasn\'t far away.', '{P} snatches at it and misses the target.']), d), 2); if (Math.random() < 0.5) l3cmPush(ls, 'c', l3pick(ls, ['He had time there, just a bit of composure needed.', 'Poor contact in the end. He\'ll want that one back.', 'The angle was tight, but you expect him to hit the target.']), 0, 2200); }
+}
+function l3cmFoul(ls, st) {
+  const S = l3stats(ls), d = { F: st.f, V: st.v || 'his opponent' }; try { const fk = ls._lastFoulKey; } catch (e) { }
+  l3cmPush(ls, 'p', l3fill(l3pick(ls, ['{F} brings down {V}.', 'Late challenge from {F} on {V}.', 'The referee blows, {F} was a fraction late on {V}.', 'Foul! {F} catches {V}.']), d), 1);
+  if (Math.random() < 0.45) l3cmPush(ls, 'c', l3pick(ls, ['That\'s a clear foul, nothing the referee could do.', 'Soft one, I thought. He went down quite easily.', 'He had to make a challenge there, but it\'s mistimed.', 'You can see the frustration building.']), 0, 2200);
+}
+function l3cmCard(ls, e) {
+  const d = { P: e.sName || 'the player', T: l3tn(ls, e.side) };
+  if (e.card === 'red') { l3cmPush(ls, 'p', l3fill(e.second || e.secondYellow ? 'A second yellow! {P} is sent off!' : l3pick(ls, ['RED CARD! {P} is sent off!', 'The referee shows a straight red to {P}!']), d), 2); l3cmPush(ls, 'c', l3fill(l3pick(ls, ['{T} down to ten men, that changes everything.', 'He\'ll have let his team down badly there. A huge blow for {T}.']), d), 1, 2600); }
+  else { l3cmPush(ls, 'p', l3fill(l3pick(ls, ['The referee reaches for his pocket. Yellow for {P}.', '{P} goes into the book.', 'Yellow card, and {P} can have no complaints.']), d), 2); l3cmPush(ls, 'c', l3fill(l3pick(ls, ['He\'ll have to be very careful from here.', 'It was a necessary foul, but he is walking a tightrope now.', 'That could limit {P} for the rest of the half.']), d), 0, 2400); }
+}
+function l3cmTick(ls, now) {
+  try {
+    if (!l3on() || !ls) return; const S = l3stats(ls), sp = ls.sp, dt = ls._cmT ? Math.min(100, now - ls._cmT) : 0; ls._cmT = now;
+    if (ls.started && !ls.paused && !ls.ft && ls.bs && ls.bs.holder) { const sd = ls.bs.holder[0]; if (sd === 'h' || sd === 'a') S.poss[sd] += dt; }
+    if (sp && sp.takerKey && !sp._cm2 && now < sp.until && sp.type !== 'goal') { sp._cm2 = 1; l3cmSet(ls, sp); }
+    if (sp && sp.type === 'goal' && sp.gEv && !sp._cmg) { sp._cmg = 1; l3cmGoal(ls, sp.gEv); }
+    const f = ls.flash; if (f && f.t0 !== ls._cmFt) { ls._cmFt = f.t0; try { l3cmFlash(ls, f); } catch (e) { } }
+    l3cmFlow(ls, now);
+    const idleSince = ls._cmLastAt || ls._cmStart || (ls._cmStart = now);
+    if (ls.started && !ls.ft && !ls.paused && !(ls.sp && now < ls.sp.until) && !(ls._cmQ && ls._cmQ.length) && now - idleSince > 6000 + Math.random() * 4000 && (!ls.flash || now - ls.flash.t0 > 4000)) l3cmFiller(ls);
+  } catch (e) { }
+}
+function l3flashHook(ls, now) {
+  if (!ls._flH) { ls._flH = 1; let cur = ls.flash; Object.defineProperty(ls, 'flash', { configurable: true, enumerable: true, get() { return cur; }, set(v) { const n = performance.now(); if (v && cur && !ls._flNo && n - cur.t0 < 2300) { const Q = ls._fq || (ls._fq = []); Q.push(v); Q.sort((a, b) => l3fprio(a) - l3fprio(b)); if (Q.length > 2) Q.length = 2; return; } if (!v) ls._fq = []; cur = v; } }); }
+  const Q = ls._fq; if (Q && Q.length && (!ls.flash || now - ls.flash.t0 >= 2500)) { const v = Q.shift(); v.t0 = now; ls._flNo = 1; ls.flash = v; ls._flNo = 0; }
+}
+function l3fprio(f) { const t = String(f && f.title || '').toUpperCase(); return /RED|SECOND/.test(t) ? 0 : /YELLOW/.test(t) ? 1 : /PENALTY/.test(t) ? 2 : /GOAL/.test(t) ? 3 : 4; }
 function r3comm(c, ls, W, H, now) {
-  try { if (ls.bs && ls.bs.holder) ls._lastHolder = ls.bs.holder; const sp = ls.sp; if (sp && sp.takerKey && !sp._cm && now < sp.until) { sp._cm = 1; const p = bsPlayerAt(ls, sp.takerKey), n2 = p ? (p.last || p.name) : ''; const T = { freekick: 'takes the free kick', penalty: 'steps up to take the penalty', throwin: 'takes the throw-in', corner: 'takes the corner' }[sp.type]; if (n2 && T) l3cm(ls, n2 + ' ' + T, true); } } catch (e) { }
-  const m = ls._cm; if (!m || ls.ft) return; const el = now - m.t0, dur = 4200; if (el > dur) return;
-  const al = Math.min(1, el / 220) * (el > dur - 500 ? (dur - el) / 500 : 1), u = Math.max(0.7, H / 390), fs = Math.round(14 * u);
-  c.save(); c.globalAlpha = al; c.font = '700 ' + fs + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const tw = Math.min(W * 0.62, c.measureText(m.t).width + 34 * u), bh = fs * 2.1, x = W / 2 - tw / 2, y = H - bh - 12 * u;
-  c.fillStyle = 'rgba(6,10,18,.84)'; c.fillRect(x, y, tw, bh); c.fillStyle = '#f5c518'; c.fillRect(x, y, 4 * u, bh);
-  c.fillStyle = '#fff'; c.fillText(m.t, W / 2 + 2 * u, y + bh / 2 + 1, tw - 22 * u); c.restore();
+  L3REF.slot = 0; try { l3flashHook(ls, now); } catch (e) { }
+  try { if (ls.bs && ls.bs.holder) ls._lastHolder = ls.bs.holder; l3cmTick(ls, now); } catch (e) { }
+  const Q = ls._cmQ || (ls._cmQ = []); let m = ls._cm; const spd = Math.sqrt(ls.speed || 1);
+  if (m && now >= m.t0 + m.dur) { ls._cmPrev = m; ls._cm = m = null; }
+  if (!m && Q.length && Q[0].at <= now) { const q = Q.shift(); if (now - q.made < 9000 || q.prio >= 1) { const len = q.t.length; ls._cm = m = { who: q.who, t: q.t, t0: now, dur: Math.max(2400, 1200 + len * 52) / spd }; ls._cmLastAt = now; } }
+  else if (m && Q.length && Q[0].prio >= 2 && Q[0].at <= now && now - m.t0 > 1300 && m.prio !== 2) { const q = Q.shift(); ls._cmPrev = m; ls._cm = m = { who: q.who, t: q.t, t0: now, dur: Math.max(2400, 1200 + q.t.length * 52) / spd, prio: 2 }; ls._cmLastAt = now; }
+  if (!m || ls.ft && now - m.t0 > m.dur) { const p0 = ls._cmPrev; if (!m && p0 && now - (p0.t0 + p0.dur) < 500) m = Object.assign({}, p0, { fading: 1 }); else return; }
+  const el = now - m.t0, fade = m.fading ? Math.max(0, 1 - (now - (m.t0 + m.dur)) / 500) : 1, al = Math.min(1, el / 220) * fade, V = L3VOICE[m.who] || L3VOICE.p, u = Math.max(0.7, H / 390);
+  const fs = Math.round(14.5 * u), nfs = Math.round(8.2 * u), shown = m.fading ? m.t.length : Math.min(m.t.length, Math.floor(el / 22));
+  c.save(); c.globalAlpha = al; c.font = '700 ' + fs + 'px system-ui, sans-serif'; c.textBaseline = 'alphabetic';
+  const mw = Math.min(W * 0.5, 620 * u), av = fs * 2.5, lines = l3wrapTxt(c, m.t, mw - av - 30 * u, 2); let rem = shown; const tl = lines.map(ln => { const t = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; return t; });
+  const bh = Math.max(av + 12 * u, (lines.length * fs * 1.25) + nfs * 2.6 + 14 * u), tw = mw, x = W / 2 - tw / 2, y = H - bh - 12 * u;
+  const p0 = ls._cmPrev; if (p0 && p0 !== m && !m.fading && el < 2600) { c.globalAlpha = al * 0.5 * (1 - el / 2600); c.font = '600 ' + Math.round(10.5 * u) + 'px system-ui, sans-serif'; c.fillStyle = '#d7deea'; c.textAlign = 'left'; c.fillText(p0.t.length > 70 ? p0.t.slice(0, 68) + '…' : p0.t, x + av + 22 * u, y - 7 * u); c.globalAlpha = al; }
+  const g = c.createLinearGradient(x, y, x + tw, y); g.addColorStop(0, 'rgba(8,12,22,.94)'); g.addColorStop(1, 'rgba(14,20,34,.82)');
+  l3rr(c, x, y, tw, bh, 12 * u); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 1; c.stroke();
+  c.save(); l3rr(c, x, y, tw, bh, 12 * u); c.clip(); c.fillStyle = V.col; c.fillRect(x, y, 5 * u, bh); c.restore();
+  const ax = x + 16 * u + av / 2, ay = y + bh / 2; c.beginPath(); c.arc(ax, ay, av / 2, 0, 6.2832); c.fillStyle = 'rgba(255,255,255,.08)'; c.fill(); c.lineWidth = 2 * u; c.strokeStyle = V.col; c.stroke();
+  c.fillStyle = V.col; c.font = '800 ' + Math.round(av * 0.34) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(V.ini, ax, ay - av * 0.06);
+  const pulse = 0.5 + 0.5 * Math.sin(now / 160); c.fillStyle = V.col; for (let k = 0; k < 3; k++) { const hh = (3 + (k === 1 ? 4 : 2) * pulse) * u; c.fillRect(ax - 5 * u + k * 5 * u, ay + av * 0.22 - hh / 2, 3 * u, hh); }
+  const tx = x + av + 28 * u; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '800 ' + nfs + 'px system-ui, sans-serif'; c.fillStyle = V.col; c.fillText(V.nm + '  ·  ' + V.role, tx, y + 12 * u + nfs * 0.5);
+  c.font = '700 ' + fs + 'px system-ui, sans-serif'; c.fillStyle = '#fff'; tl.forEach((ln, i) => c.fillText(ln, tx, y + 12 * u + nfs * 1.6 + (i + 1) * fs * 1.2));
+  c.restore();
 }
 (function () {
   const wr = (n, pre, post) => { const o = window[n]; if (typeof o !== 'function') return; window[n] = function () { let st; try { st = pre ? pre.apply(this, arguments) : null; } catch (e) { } const r = o.apply(this, arguments); try { if (post) post.call(this, st, arguments); } catch (e) { } return r; }; };
   const nm = (ls, k) => { try { const p = k && bsPlayerAt(ls, k); return p ? (p.last || p.name || '') : ''; } catch (e) { return ''; } };
-  wr('bsPass', (ls, rk) => { const bs = ls.bs; return { f: bs && bs.holder, t: rk }; }, (st, a) => { const ls = a[0]; if (!st || !st.f || Math.random() > 0.4) return; const A = nm(ls, st.f), B = nm(ls, st.t); if (A && B && A !== B) l3cm(ls, A + ' passes to ' + B); });
-  wr('bsShotEnd', (ls) => ({ who: nm(ls, ls._lastHolder), k: ls.bs && ls.bs.shotKind, gk: ls.bs ? nm(ls, bsOther(ls.bs.side) + '0') : '' }), (st, a) => { const ls = a[0]; if (!st) return; const who = st.who || 'The striker'; if (st.k === 'goal') l3cm(ls, 'GOAL! ' + who + ' scores!', true); else if (st.k === 'saved') l3cm(ls, who + ' shoots, saved by ' + (st.gk || 'the keeper'), true); else if (st.k === 'post') l3cm(ls, who + ' hits the post!', true); else l3cm(ls, who + ' misses an open shot', true); });
-  wr('l3foul', (ls, fk, vk) => ({ f: nm(ls, fk), v: nm(ls, vk) }), (st, a) => { if (st && st.f) l3cm(a[0], st.f + ' fouls ' + (st.v || 'his opponent'), true); });
-  wr('deliverCard', null, (st, a) => { const e = a[1], ls = a[0]; if (e && e._shown) l3cm(ls, (e.card === 'red' ? 'Red card for ' : 'Yellow card for ') + (e.sName || ''), true); });
+  wr('bsPass', (ls, rk) => { const bs = ls.bs; return { f: bs && bs.holder, t: rk }; }, (st, a) => { const ls = a[0]; if (!st || !st.f || !st.t) return; l3cmPass(ls, st); });
+  wr('bsShotEnd', (ls) => ({ who: nm(ls, ls._lastHolder), k: ls.bs && ls.bs.shotKind, gk: ls.bs ? nm(ls, bsOther(ls.bs.side) + '0') : '' }), (st, a) => { const ls = a[0]; if (!st) return; l3cmShot(ls, st); });
+  wr('l3foul', (ls, fk, vk) => ({ f: nm(ls, fk), v: nm(ls, vk) }), (st, a) => { if (st && st.f) { const ls = a[0], S = l3stats(ls); try { S.fl[(a[1] || 'h')[0]]++; } catch (e) { } l3cmFoul(ls, st); } });
+  wr('deliverCard', null, (st, a) => { const e = a[1], ls = a[0]; if (e && e._shown) l3cmCard(ls, e); });
+  wr('bsArrive', (ls) => { const bs = ls.bs; return bs && bs.mode === 'pass' && bs.icpt ? { k: bs.icpt, v: bs.holder, ls } : null; }, (st) => { if (!st) return; const ls = st.ls, I = l3ln(ls, st.k), V = l3ln(ls, st.v); if (!I || Math.random() < 0.35) return; l3cmPush(ls, 'p', l3fill(l3pick(ls, ['Intercepted by {I}!', '{I} reads it and steps in.', 'Good anticipation from {I}.', '{I} nicks it away from {V}.', 'Lovely tackle by {I}, wins it back.']), { I, V }), 0); });
 })();
 function live3dRefreshCtl() { const box = document.getElementById('cam3d'); if (box) { const l = document.getElementById('cam3dL'); if (l) l.remove(); const x = document.getElementById('x3d'); if (x) x.remove(); box.outerHTML = live3dControlsHTML(); } } function live3dControlsHTML() {   const w = document.getElementById('live3dWrap'), fs = !!(w && w.classList.contains('fs')), cam = G.liveCam || 'auto', ls = (typeof liveState !== 'undefined') ? liveState : null;   let h = '<div class="cam3d' + (fs ? ' isfs' : '') + '" id="cam3d">';   if (fs && ls && ls.started && !ls.ft) h += '<button type="button" data-lp="1">' + (ls.paused ? '▶ Resume' : '❚❚ Pause') + '</button>' + '<button type="button" data-sk="1">Show results</button>';   h += [].map(c => '<button type="button" data-cam="' + c[0] + '" aria-pressed="' + (cam === c[0]) + '">' + c[1] + '</button>').join('');   h += '</div>';
   if (fs) h += '<button type="button" class="x3d" id="x3d" data-fs="1" aria-label="Exit full screen">✕</button>';
