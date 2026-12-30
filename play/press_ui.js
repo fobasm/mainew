@@ -299,7 +299,7 @@
       try { fullTimePanels(res); } catch (e) { try { console.error('ftpanels', e); } catch (x) { } }
       return r;
     };
-    var o = window.showMatchPreview; if (typeof o === 'function') window.showMatchPreview = function (opp, mySide) { var r = o.apply(this, arguments); setTimeout(function () { lineupBoard(opp, mySide); }, 0); return r; };
+    var o = window.showMatchPreview; if (typeof o === 'function') window.showMatchPreview = function (opp, mySide) { var r = o.apply(this, arguments); try { lineupBoard(opp, mySide); } catch (e) { } setTimeout(function () { lineupBoard(opp, mySide); }, 0); return r; };
   }
   install();
 })();

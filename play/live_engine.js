@@ -143,6 +143,8 @@ function showFullTimeCard() {   const pitch = $('#livePitch'); if (!pitch || $('
 function liveGo() {
   const ls = liveState;
   if (!ls || (ls.started && ls.timer)) return;
+  /* pressed Play at half-time from the pitch screen: start the SECOND half, never replay the first */
+  if (ls.half === 1 && ls.minute >= 45 && !ls.started && !ls.ft) { try { closeModal(); } catch (e) { } ls.half = 2; ls.minute = 45; aiSubs(G, ls.ctx); runPeriod(G, ls.ctx, 46, 92); try { refreshLiveMarkers(); } catch (e) { } }
   ls.started = true; ls.paused = false; ls.startedAt = performance.now();
   liveBanner('');
   liveControls();

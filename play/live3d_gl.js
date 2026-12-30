@@ -435,11 +435,11 @@
     if (dist > 0.0004) st.ph += dist * 2.5; /* ~3.1 m per stride cycle */
     /* heading */
     var tgt = null;
-    if (st.sp > 1.1) tgt = Math.atan2(dx, -dz); else if (ball) tgt = Math.atan2(ball.x - o.x, -(ball.z - o.z));
-    if (o.key[0] === 'l') tgt = (o.z < 34) ? Math.PI : 0;
+    if (st.sp > 0.4) tgt = Math.atan2(dx, -dz); else if (ball) tgt = Math.atan2(ball.x - o.x, -(ball.z - o.z));
+    if (o.key[0] === 'l' && st.sp <= 0.4) tgt = (o.z < 34) ? Math.PI : 0;
     try { var sp0 = ls && ls.sp && now < ls.sp.until ? ls.sp : null; if (sp0 && sp0.takerKey === o.key) { var gxT = sp0.side === 'h' ? 105 : 0; if (sp0.type === 'freekick' || sp0.type === 'penalty') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'corner') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'throwin') tgt = Math.atan2(0, -(o.z < 34 ? 1 : -1)) + 0; } } catch (e0) { }
     var turn = 0;
-    if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); var stp = d * Math.min(1, dt * (st.sp > 1.1 ? 7 : 3.2)); st.hd += stp; turn = dt > 0 ? stp / dt : 0; }
+    if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); var stp = d * Math.min(1, dt * (st.sp > 0.4 ? 8 : 3.2)); st.hd += stp; turn = dt > 0 ? stp / dt : 0; }
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
     st.x = o.x; st.z = o.z;
     var ps = (o.pose || '').split(':'), pz = ps[0], pr = ps.length > 1 ? +ps[1] : 0.5;
