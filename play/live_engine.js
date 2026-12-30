@@ -256,6 +256,7 @@ function pushFoulTick(foulerName, victimName, min) {
   t.insertBefore(row, t.firstChild);
 }
 function triggerSetPiece(ls, type, forceSide, at, foulerName, victimName) {
+  if (type === 'throwin') { const hf = ls.half || 1, cap = (ls._tiCap = ls._tiCap || {}), cnt = (ls._tiN = ls._tiN || {}); if (cap[hf] == null) cap[hf] = 2 + Math.floor(Math.random() * 3); if ((cnt[hf] || 0) >= cap[hf]) return; cnt[hf] = (cnt[hf] || 0) + 1; }
   const side = forceSide || (Math.random() < 0.5 ? 'h' : 'a');
   const name = side === 'h' ? G.teams[ls.ctx.h].s : G.teams[ls.ctx.a].s;
   let label, by, bx, hold = 2000, miss = null, gEv = null;

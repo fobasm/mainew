@@ -79,7 +79,8 @@
     var mob = false; try { mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches); } catch (e) { }
     if (mob) { r.shadowMap.enabled = false; }
     R = { mob: mob, wrap: wrap, cv: cv, gl: gl, r: r, ls: null, q: 1, shadow: true, dtAvg: 16, frames: 0, lastT: 0, stage: 0 };
-    gl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); fail('context lost'); });
+    gl.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (R) R.lost = true; });
+    gl.addEventListener('webglcontextrestored', function () { if (R) { R.lost = false; } });
   }
 
   /* ------------------------------------------------------------------ world textures */
@@ -535,6 +536,7 @@
 
   /* ------------------------------------------------------------------ per-frame render */
   GL3.render = function (ls, L, now, people, ball, shk, W, H, dprEff) {
+    if (R && R.lost) return true;
     var r = R.r, cam = R.cam, gl = R.gl;
     var szc = (typeof l3sz === 'function') ? l3sz(R.wrap) : [R.wrap.clientWidth, R.wrap.clientHeight], cw = szc[0], ch = szc[1];
     var pr = Math.min(window.devicePixelRatio || 1, 2) * R.q;

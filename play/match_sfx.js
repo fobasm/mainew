@@ -88,7 +88,7 @@
     var n = singNode; singNode = null; if (!n) return; 
     try { var t = n.c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + (fade || 1.2)); n.s.stop(t + (fade || 1.2) + 0.1); } catch (e) { }
   }
-  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'm';
+  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'n';
   var musicHeld = false;
   function musicDuck() {
     try {
@@ -100,6 +100,8 @@
   }
   setInterval(function () {
     musicDuck();
+    try { var lsx = liveState; if (lsx && lsx.crowd && lsx.crowd.cm && typeof crowdVol === 'number') { var tg = crowdVol * 1.4; if (Math.abs(lsx.crowd.cm.gain.value - tg) > 0.01) lsx.crowd.cm.gain.value = tg; } } catch (e) { }
+    try { var lsw = liveState; if (lsw && lsw.sp && !lsw.sp._wh && lsw.started && !lsw.ft && /^(freekick|penalty|throwin)$/.test(lsw.sp.type)) { lsw.sp._wh = 1; play('whistle', 0.5, { maxSec: 1.2, minGap: 400 }); } } catch (e) { }
     try {
       DBG.sfx.bufs = Object.keys(BUF).filter(function (k) { return BUF[k] && BUF[k].duration; }).join(',');
       DBG.sfx.wrapped = !!(window.bsPass && window.bsPass.__sfx);
