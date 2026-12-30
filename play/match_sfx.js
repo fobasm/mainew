@@ -4,21 +4,36 @@
   'use strict';
   var BUF0 = 0, FILES = { whistle: 'sfx/whistle.mp3', end1: 'sfx/endwhistle1.mp3', end2: 'sfx/endwhistle2.mp3', pen: 'sfx/penalty.mp3', pass: 'sfx/pass.mp3', lpass: 'sfx/longpass.mp3', sing: 'sfx/fanssing.mp3' };
   var DBG = (window.MM_DBG = window.MM_DBG || {}); DBG.sfx = { plays: {}, skip: '', err: [], loadErr: [] };
-  var BUF = {}, LAST = {}, endIdx = Math.floor(Math.random() * 2), singNode = null;
+  var FAIL = {}, BUF = {}, LAST = {}, endIdx = Math.floor(Math.random() * 2), singNode = null;
   function ctxOk() { try { return typeof ac === 'function' ? ac() : null; } catch (e) { return null; } }
   function load(k) {
     var c = ctxOk(); if (!c || BUF[k]) return; BUF[k] = 1;
     fetch(FILES[k]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
-        .then(function (buf) { BUF[k] = buf; }).catch(function (e) { delete BUF[k]; DBG.sfx.loadErr.push(k + ': ' + (e && e.message || e)); });
+        .then(function (buf) { BUF[k] = buf; }).catch(function (e) { delete BUF[k]; FAIL[k] = 1; DBG.sfx.loadErr.push(k + ': ' + (e && e.message || e)); });
   }
   function loadAll() { Object.keys(FILES).concat(['goal.mp3']).forEach(function (k) { if (FILES[k]) load(k); }); }
   document.addEventListener('click', loadAll, { once: true });
   document.addEventListener('touchstart', loadAll, { once: true, passive: true });
   function vol() { try { return typeof sfxVol === 'number' ? sfxVol : 1; } catch (e) { return 1; } }
   function on() { try { return !(typeof soundOn !== 'undefined' && !soundOn) && !document.hidden && vol() > 0; } catch (e) { return true; } }
+
+  /* fallback when the browser cannot decode a file through WebAudio: play it with a normal <audio> element */
+  function hPlay(k, gain, o) {
+    o = o || {}; if (!on()) return null;
+    var now = performance.now(); if (o.minGap && LAST[k] && now - LAST[k] < o.minGap) return null; LAST[k] = now;
+    try {
+      var url = FILES[k] || k, a = new Audio(url), v = Math.min(1, gain * vol()); a.volume = v;
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { DBG.sfx.err.push('html ' + k + ': ' + (e && e.message || e)); });
+      DBG.sfx.plays[k + '(html)'] = (DBG.sfx.plays[k + '(html)'] || 0) + 1;
+      var h = { a: a, d: o.maxSec || 15 };
+      if (o.maxSec) setTimeout(function () { fadeA(a, 300); }, Math.max(0, o.maxSec * 1000 - 300));
+      return h;
+    } catch (e) { DBG.sfx.err.push('html ' + k + ': ' + (e && e.message || e)); return null; }
+  }
+  function fadeA(a, ms) { try { var v0 = a.volume, n = 10, i = 0, t = setInterval(function () { i++; a.volume = Math.max(0, v0 * (1 - i / n)); if (i >= n) { clearInterval(t); a.pause(); } }, ms / n); } catch (e) { } }
   /* play a buffer; opts: gain, maxSec (cut + fade), minGap ms between repeats */
   function play(k, gain, o) {
-    o = o || {}; var c = ctxOk(); if (!c) { DBG.sfx.skip = k + ': no audio context'; return null; } if (!on()) { DBG.sfx.skip = k + ': sound off/hidden/vol0 (sfxVol=' + vol() + ')'; return null; } var b = BUF[k]; if (!b || !b.duration) { DBG.sfx.skip = k + ': buffer not decoded yet'; load(k); return null; }
+    o = o || {}; if (FAIL[k]) return hPlay(k, gain, o); var c = ctxOk(); if (!c) { DBG.sfx.skip = k + ': no audio context'; return null; } if (!on()) { DBG.sfx.skip = k + ': sound off/hidden/vol0 (sfxVol=' + vol() + ')'; return null; } var b = BUF[k]; if (FAIL[k]) return hPlay(k, gain, o); if (!b || !b.duration) { DBG.sfx.skip = k + ': buffer not decoded yet'; load(k); return null; }
     var now = performance.now(); if (o.minGap && LAST[k] && now - LAST[k] < o.minGap) return null; LAST[k] = now;
     try {
       if (c.state === 'suspended') c.resume();
@@ -32,7 +47,7 @@
     try { var ls = liveState, g = ls.ctx.ev.filter(function (e) { return e.type === 'goal' && e.min <= ls.minute; }); return g.length ? g[g.length - 1].side : null; } catch (e) { return null; }
   }
   function goalClip(f, gain, fadeSec, cb) {
-    var c = ctxOk(); if (!c || !BUF[f] || !BUF[f].duration) { load(f); return null; }
+    if (FAIL[f]) { var hh = hPlay(f, gain, { maxSec: 0 }); return hh ? { d: 3 } : null; } var c = ctxOk(); if (!c || !BUF[f] || !BUF[f].duration) { load(f); return null; }
     var s = c.createBufferSource(), g = c.createGain(), t = c.currentTime, d = BUF[f].duration, v = gain * vol();
     s.buffer = BUF[f]; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.06); g.gain.setValueAtTime(v, t + Math.max(0.1, d - fadeSec)); g.gain.linearRampToValueAtTime(0.0001, t + d);
     s.connect(g); g.connect(c.destination); s.start(t); return { d: d, c: c };
@@ -81,7 +96,7 @@
     return [h, a];
   }
   function stopSing(fade) {
-    var n = singNode; singNode = null; if (!n) return;
+    var n = singNode; singNode = null; if (!n) return; if (n.a) { fadeA(n.a, (fade || 1.2) * 1000); return; }
     try { var t = n.c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + (fade || 1.2)); n.s.stop(t + (fade || 1.2) + 0.1); } catch (e) { }
   }
   setInterval(function () {
