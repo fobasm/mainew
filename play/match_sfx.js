@@ -2,7 +2,7 @@
    end-of-match whistles, and re-balances the goal sounds. Files live in sfx/ next to index.html. */
 (function () {
   'use strict';
-  var BUF0 = 0, FILES = { whistle: 'sfx/whistle.mp3', end1: 'sfx/endwhistle1.mp3', end2: 'sfx/endwhistle2.mp3', pen: 'sfx/penalty.mp3', pass: 'sfx/pass.mp3', lpass: 'sfx/longpass.mp3', sing: 'sfx/fanssing.mp3' };
+  var BUF0 = 0, FILES = { whistle: 'sfx/whistle.wav', end1: 'sfx/endwhistle1.wav', end2: 'sfx/endwhistle2.wav', pen: 'sfx/penalty.wav', pass: 'sfx/pass.wav', lpass: 'sfx/longpass.wav', sing: 'sfx/fanssing.wav' };
   var DBG = (window.MM_DBG = window.MM_DBG || {}); DBG.sfx = { plays: {}, skip: '', err: [], loadErr: [] };
   var FAIL = {}, BUF = {}, LAST = {}, endIdx = Math.floor(Math.random() * 2), singNode = null;
   function ctxOk() { try { return typeof ac === 'function' ? ac() : null; } catch (e) { return null; } }
