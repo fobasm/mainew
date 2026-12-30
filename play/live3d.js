@@ -736,7 +736,7 @@ function r3plate(c, x, y, w, h, col, dirRight) {
   const sw = Math.max(3, h * 0.12); c.fillStyle = col; c.fillRect(dirRight ? x : x + w - sw, y, sw, h);
 }
 function r3score(c, ls, W, H, now) {
-  L3REF.ls = ls;
+  L3REF.ls = ls; if (!L3REF.pre) { L3REF.pre = 1; try { const st = l3refSet(ls); ['throwin','penalty','indirect','direct','corner','goalkick','cards','goal','sub','offside'].forEach(n => l3refImg(st, n)); } catch (e) { } }
   const ctx = ls.ctx, Ht = G.teams[ctx.h], At = G.teams[ctx.a]; if (!Ht || !At) return;
   const u = Math.max(0.5, Math.min(H / 390, W / 660)), bh = 42 * u, bw = Math.min(W - 12 * u, 600 * u), x0 = (W - bw) / 2, y0 = 9 * u, d = bh * 1.32, mid = x0 + bw / 2;
   const goals = ctx.ev.filter(e => e.type === 'goal' && e.min <= ls.minute && (e._netted || ls.ft)), hg = goals.filter(e => e.side === 'h').length, ag = goals.filter(e => e.side === 'a').length;
