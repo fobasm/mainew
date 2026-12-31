@@ -55,7 +55,7 @@
   /* ---- whistles ---- */
   var _ps = window.playSound;
   window.playSound = function (name) {
-    if (name === 'whistle' && BUF.whistle && BUF.whistle.duration) { if (play('whistle', 0.3, { maxSec: 1.7, minGap: 400 })) return; }
+    if (name === 'whistle' && BUF.whistle && BUF.whistle.duration) { if (play('whistle', 0.15, { maxSec: 1.7, minGap: 400 })) return; }
     return _ps.apply(this, arguments);
   };
   var _ui = window.uiSound;
@@ -63,7 +63,7 @@
     if (name === 'whistle2') {
       var full = false; try { full = liveState && liveState.half === 2; } catch (e) { }
       if (full) { var k = (endIdx++ % 2) ? 'end1' : 'end2'; if (BUF[k] && BUF[k].duration) { play(k, 0.7); return; } }
-      else if (BUF.whistle && BUF.whistle.duration) { play('whistle', 0.3, { maxSec: 1.7 }); return; }
+      else if (BUF.whistle && BUF.whistle.duration) { play('whistle', 0.25, { maxSec: 1.7 }); return; }
     }
     return _ui.apply(this, arguments);
   };
@@ -88,7 +88,7 @@
     var n = singNode; singNode = null; if (!n) return; 
     try { var t = n.c.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + (fade || 1.2)); n.s.stop(t + (fade || 1.2) + 0.1); } catch (e) { }
   }
-  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 't';
+  window.MM_VER = window.MM_VER || {}; window.MM_VER.sfx = 'u';
   var musicHeld = false;
   function musicDuck() {
     try {
@@ -101,7 +101,7 @@
   setInterval(function () {
     musicDuck();
     try { var lsx = liveState; if (lsx && lsx.crowd && lsx.crowd.cm && typeof crowdVol === 'number') { var tg = crowdVol * 1.4; if (Math.abs(lsx.crowd.cm.gain.value - tg) > 0.01) lsx.crowd.cm.gain.value = tg; } } catch (e) { }
-    try { var lsw = liveState; if (lsw && lsw.sp && !lsw.sp._wh && lsw.started && !lsw.ft && /^(freekick|penalty|throwin)$/.test(lsw.sp.type)) { lsw.sp._wh = 1; play('whistle', 0.28, { maxSec: 1.2, minGap: 400 }); } } catch (e) { }
+    try { var lsw = liveState; if (lsw && lsw.sp && !lsw.sp._wh && lsw.started && !lsw.ft && /^(freekick|penalty)$/.test(lsw.sp.type)) { lsw.sp._wh = 1; play('whistle', 0.13, { maxSec: 1.2, minGap: 400 }); } } catch (e) { }
     try {
       DBG.sfx.bufs = Object.keys(BUF).filter(function (k) { return BUF[k] && BUF[k].duration; }).join(',');
       DBG.sfx.wrapped = !!(window.bsPass && window.bsPass.__sfx);
