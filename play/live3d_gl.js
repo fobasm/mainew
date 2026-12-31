@@ -203,8 +203,8 @@
 
     /* ad boards: LED strips round the pitch */
     var mkBoards = function () {
-      var tx = (L.tex && L.tex.mm) ? L.tex : null, c = cnv(1536, 120), g = c.getContext('2d');
-      if (tx) { g.drawImage(tx.mm, 0, 0); g.drawImage(tx.pa, 768, 0); } else { g.fillStyle = '#18222f'; g.fillRect(0, 0, 1536, 120); g.fillStyle = '#f2b928'; g.font = '800 50px Arial'; g.textAlign = 'center'; g.fillText('MZANSI MANAGER', 384, 76); g.fillStyle = '#fff'; g.fillRect(768, 0, 768, 120); g.fillStyle = '#0e2a3a'; g.fillText('panar.co.za', 1152, 76); }
+      var tx = (L.tex && L.tex.mm) ? L.tex : null, c = cnv(3072, 240), g = c.getContext('2d');
+      if (tx) { g.drawImage(tx.mm, 0, 0); g.drawImage(tx.pa, 1536, 0); } else { g.scale(2, 2); g.fillStyle = '#18222f'; g.fillRect(0, 0, 1536, 120); g.fillStyle = '#f2b928'; g.font = '800 50px Arial'; g.textAlign = 'center'; g.fillText('MZANSI MANAGER', 384, 76); g.fillStyle = '#fff'; g.fillRect(768, 0, 768, 120); g.fillStyle = '#0e2a3a'; g.fillText('panar.co.za', 1152, 76); }
       return c;
     };
     R.boardCanvas = mkBoards(); R.boardTexSrc = L.tex || null;
@@ -223,7 +223,7 @@
 
     /* stands + crowd */
     R.stands = {};
-    var S = typeof L3STANDS !== 'undefined' ? L3STANDS : null;
+    var S = L.stands || (typeof L3STANDS !== 'undefined' ? L3STANDS : null);
     var bodyGeo = new T.BoxGeometry(0.46, 0.6, 0.34), headGeo = new T.SphereGeometry(0.17, 6, 4);
     var uni = { uTime: { value: 0 }, uJump: { value: 0 }, uStH: { value: 0 }, uStA: { value: 0 }, uArH: { value: 0 }, uArA: { value: 0 }, uClH: { value: 0 }, uClA: { value: 0 }, uJH: { value: 0 }, uJA: { value: 0 } };
     R.crowdU = uni;
@@ -259,6 +259,7 @@
       bodyGeo.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry = bodyGeo.clone(); ib.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
       ih.geometry = headGeo.clone(); ih.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1)); ih.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1));
       ib.frustumCulled = false; ih.frustumCulled = false; ib.instanceColor.needsUpdate = true; ih.instanceColor.needsUpdate = true;
+      if (L.tier === 2) { var rA = st(0, 1), rB = st(1, 1), mx2 = (rA[0] + rB[0]) / 2, mz2 = (rA[2] + rB[2]) / 2, dx2 = 52.5 - mx2, dz2 = 34 - mz2, dl = Math.hypot(dx2, dz2) || 1, ox = dx2 / dl * 7, oz = dz2 / dl * 7, ry = rA[1] + 1.2; var rg2 = new T.BufferGeometry(), rp = [rA[0], ry, -rA[2], rB[0], ry, -rB[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0], ry, -rA[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0] + ox, ry - 1.4, -(rA[2] + oz)]; rg2.setAttribute('position', new T.Float32BufferAttribute(rp, 3)); rg2.computeVertexNormals(); grp.add(new T.Mesh(rg2, mat('#1b2232', { side: T.DoubleSide, roughness: 0.5 }))); }
       grp.add(ib); grp.add(ih); scene.add(grp); R.stands[id] = grp;
       /* raised arms / clapping hands */
       try {
@@ -352,6 +353,7 @@
     var sleeve = new T.MeshStandardMaterial({ map: shirtTexture(kit.shirt, kit.alt || l3lt(kit.shirt, 0.4), 0, true), roughness: 0.75, color: kit.sleeve ? col(kit.sleeve) : 0xffffff });
     var shorts = clMat(kit.shorts || '#1b1e26', 0.8), sock = clMat(kit.sock || kit.shirt, 0.8), boot = clMat(o.boot || '#0b0b0e', 0.5);
     var P = { g: g, root: root, S: S, o: o, mats: [shirt] };
+    if (o.role === 'bb') { var bl = new T.Mesh(new T.SphereGeometry(0.11, 10, 8), new T.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 })); bl.position.set(0.3 * S, 1.0 * S, 0.16 * S); root.add(bl); }
     var add = function (par, geo, m, x, y, z) { var me = new T.Mesh(geo, m); me.position.set(x || 0, y || 0, z || 0); me.castShadow = true; par.add(me); return me; };
     P.hip = new T.Group(); P.hip.position.y = 0.92; root.add(P.hip);
     var torso = add(P.hip, new T.CapsuleGeometry(0.165, 0.36, 4, 12), shirt, 0, 0.3, 0); torso.scale.set(1.2, 1, 0.72); P.torso = torso;
@@ -629,7 +631,7 @@
     });
     Object.keys(R.people).forEach(function (k) { if (!seen[k] && R.people[k].g.visible) R.people[k].g.visible = false; });
     /* board textures pick up the sponsor art once it has loaded */
-    if (L.tex && R.boardTexSrc !== L.tex) { R.boardTexSrc = L.tex; var g2 = R.boardCanvas.getContext('2d'); g2.drawImage(L.tex.mm, 0, 0); g2.drawImage(L.tex.pa, 768, 0); (R.boardMats || []).forEach(function (m) { m.map.needsUpdate = true; }); R.boardTex.needsUpdate = true; }
+    if (L.tex && R.boardTexSrc !== L.tex) { R.boardTexSrc = L.tex; var g2 = R.boardCanvas.getContext('2d'); g2.drawImage(L.tex.mm, 0, 0); g2.drawImage(L.tex.pa, 1536, 0); (R.boardMats || []).forEach(function (m) { m.map.needsUpdate = true; }); R.boardTex.needsUpdate = true; }
     r.render(R.scene, cam);
     return true;
   };
