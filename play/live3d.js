@@ -747,7 +747,7 @@ function l3refcard(c, ls, W, H, al, el, title, sub, kind, nm) {
   c.restore(); return true;
 }
 function l3evt(c, W, H, al, el, title, sub, col, kind) {
-  try { (window.MM_VER = window.MM_VER || {}).l3 = 's'; const R0 = ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })); R0.calls = (R0.calls || 0) + 1; R0.last = String(title).slice(0, 14); } catch (e) { }
+  try { (window.MM_VER = window.MM_VER || {}).l3 = 't'; const R0 = ((window.MM_DBG = window.MM_DBG || {}).ref = (window.MM_DBG.ref || { shown: 0, fallback: 0, err: [], set: '' })); R0.calls = (R0.calls || 0) + 1; R0.last = String(title).slice(0, 14); } catch (e) { }
   { const nm = l3refName(title, kind); if (nm) { l3refcard(c, L3REF.ls, W, H, al, el, title, sub, kind, nm); return; } }
   kind = (kind === 'ref') ? 'inj' : kind;
   const u = H / 390, s = Math.max(112, Math.min(H * 0.38, W * 0.27, 210)), e = Math.min(1, el / 340), ee = 1 - Math.pow(1 - e, 3);
