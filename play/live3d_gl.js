@@ -443,6 +443,7 @@
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
     st.x = o.x; st.z = o.z;
     var ps = (o.pose || '').split(':'), pz = ps[0], pr = ps.length > 1 ? +ps[1] : 0.5;
+    var gkHi = false; if (pz === 'sdhigh') { pz = 'dive'; gkHi = true; }
     if (pz === 'cheer' && o.p && ls && ls.sp && ls.sp.gEv && ls.sp.gEv.scorer === o.p.id) { var cb = ls.sp.celeb || 'plane'; if (v > 0.5) pz = cb === 'plane' ? 'plane' : cb === 'badge' ? 'badge' : cb === 'shush' ? 'shush' : cb === 'huddle' ? 'cheer' : ''; else pz = cb === 'flagslide' ? 'slide' : cb === 'kneel' ? 'kneel' : cb === 'dance' ? 'dance' : cb === 'shush' ? 'shush' : cb === 'flip' ? 'flip' : cb === 'badge' ? 'badge' : cb === 'plane' ? 'plane' : cb === 'clapsolo' ? 'cheer' : 'cheer'; }
     var ph = st.ph, A = (0.88 + 0.14 * F.vr) * 0.95 * v, run = v > 0.04;
     var legs = [], arms = [];
@@ -470,6 +471,9 @@
       if (pz === 'card') { if (i > 0) { sw = 3.05; el = 0.08; sd = 0.14; } else { sw = 0.25; el = 0.45; sd = 0.1; } }
       if (pz === 'head') { sw = 2.4; el = 0.3; sd = i * 0.6; }
       if (pz === 'dive') { sw = 3.0; el = 0.1; sd = i * 0.2; }
+      if (pz === 'scatch') { sw = 1.95; el = 0.25; sd = i * 0.1; }
+      if (pz === 'stip') { if (i > 0) { sw = 3.1; el = 0.05; sd = 0.1; } else { sw = 1.1; el = 0.5; sd = -0.2; } }
+      if (pz === 'spunch') { sw = 1.65; el = 1.9; sd = i * 0.12; }
       if (pz === 'down') { sw = 0.6 * i; el = 0.5; sd = i * 0.5; }
       if (pz === 'slide') { sw = -0.2; el = 0.25; sd = i * 1.0; }
       if (pz === 'tack') { sw = 0.7; el = 0.5; sd = i * 0.7; }
@@ -496,7 +500,11 @@
     if (pz === 'tack') { lean = 0.32; hipLift = -0.06; }
     if (pz === 'kick' || pz === 'pass') lean = pr < 0.35 ? -0.1 : 0.18;
     if (pz === 'down') { rollZ = Math.PI / 2 * 0.98; hipLift = -0.7; lean = 0; }
-    if (pz === 'dive') { var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1; rollZ = -dz2 * 1.25 * Math.min(1, st.t); jump = 0.35 * Math.sin(Math.min(1, st.t) * 2.2); hipLift = -0.2; yaw = st.hd; }
+    var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1;
+    if (pz === 'dive') { rollZ = -dz2 * (gkHi ? 1.05 : 1.25) * Math.min(1, st.t); jump = (gkHi ? 0.62 : 0.35) * Math.sin(Math.min(1, st.t) * 2.2); hipLift = gkHi ? -0.1 : -0.2; yaw = st.hd; }
+    if (pz === 'scatch') { jump = 0.14 * Math.sin(Math.min(1, st.t) * 3); lean = 0.12; }
+    if (pz === 'stip') { jump = 0.78 * Math.sin(Math.min(1, st.t) * 2.6); lean = -0.28; rollZ = -dz2 * 0.35 * Math.min(1, st.t); }
+    if (pz === 'spunch') { jump = 0.5 * Math.sin(Math.min(1, st.t) * 2.6); lean = -0.12; }
     if (pz === 'dance') { jump = Math.abs(Math.sin(now / 170)) * 0.1; twist = Math.sin(now / 340) * 0.6; lean = -0.05; }
     if (pz === 'clap') { lean = 0.08; }
     if (pz === 'hug') { lean = 0.22; jump = Math.abs(Math.sin(now / 210 + st.bx)) * 0.1; }
@@ -507,7 +515,7 @@
     if (pz === 'feint') { rollZ = Math.sin(now / 150 + F.vr * 3) * 0.2; twist = Math.sin(now / 150 + F.vr * 3) * 0.45; }
     st.fl = pz === 'flip' ? (st.fl || 0) + dt * 1.5 : 0;
     if (pz === 'flip') { var fa = Math.min(1, st.fl); pitchBody = -fa * 6.2832; jump = 0.9 * Math.sin(fa * Math.PI); lean = 0; hipLift = 0; }
-    st.t = (pz === 'dive') ? st.t + dt * 2.2 : 0;
+    st.t = (pz === 'dive' || pz === 'scatch' || pz === 'stip' || pz === 'spunch') ? st.t + dt * 2.2 : 0;
     /* blend every pose value so nothing snaps: movement flows from one action into the next */
     var C = F.cur; if (!C) { C = F.cur = { legs: [{ h: 0, k: 0.12, a: 0 }, { h: 0, k: 0.12, a: 0 }], arms: [{ s: 0, e: 0.35, d: 0.1 }, { s: 0, e: 0.35, d: 0.1 }], lean: 0.06, twist: 0, pitch: 0, roll: 0, lift: 0, jump: 0, ny: 0 }; }
     var act = pz && pz !== 'point' && pz !== 'feint', kb = 1 - Math.exp(-dt * (act ? 13 : 26)), kslow = 1 - Math.exp(-dt * 9);
