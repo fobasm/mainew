@@ -222,7 +222,7 @@
 
     /* floodlight towers */
     var glow = glowTexture(), tower = mat('#2b3342', { roughness: 0.6 });
-    [[-9, -9], [114, -9], [-9, 77], [114, 77]].forEach(function (p) {
+    ((L.design === 1 || L.design === 2) ? [[-29, -29], [134, -29], [-29, 97], [134, 97]] : [[-9, -9], [114, -9], [-9, 77], [114, 77]]).forEach(function (p) {
       var pole = new T.Mesh(new T.CylinderGeometry(0.35, 0.55, 36, 8), tower); pole.position.set(p[0], 18, -p[1]); scene.add(pole);
       var head = new T.Mesh(new T.BoxGeometry(5, 3, 0.6), new T.MeshBasicMaterial({ color: '#fff7dc' })); head.position.set(p[0], 36, -p[1]); head.lookAt(52.5, 20, -34); scene.add(head);
       var sp = new T.Sprite(new T.SpriteMaterial({ map: glow, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 })); sp.scale.set(26, 26, 1); sp.position.set(p[0], 36, -p[1]); scene.add(sp);
@@ -239,19 +239,19 @@
       body: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); transformed.y = transformed.y*(1.0+0.45*stand)+0.13*stand+bob;',
       head: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); transformed.y += 0.27*stand+bob;',
       arm: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float bob = abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34); float up = mix(uArH,uArA,aTm); float cl = mix(uClH,uClA,aTm)*(1.0-up); float sc = max(0.0001, up*(0.85+0.25*sin(uTime*7.0+aPh*6.28)) + cl*0.5); transformed.y = 0.2 + (transformed.y-0.2)*sc; transformed.x *= mix(1.0, 0.2+0.8*abs(sin(uTime*10.0+aPh*6.28)), cl); transformed.z += cl*0.2; transformed.y += 0.13*stand+bob;',
-      flag: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float up = mix(uArH,uArA,aTm); transformed.z += sin(uTime*6.0+position.x*7.0+aPh*6.28)*(0.08+0.12*up)*position.x; transformed.y += 0.13*stand + abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34) + up*0.5;'
+      flag: 'float stand = mix(uStH,uStA,aTm); float jmp = max(uJump, mix(uJH,uJA,aTm)); float up = mix(uArH,uArA,aTm); float wx = max(0.0, position.x); float spd = 4.6 + up*3.2 + jmp*1.5; float amp = (0.10 + 0.30*up + 0.10*jmp) * wx; transformed.z += (sin(uTime*spd + position.x*6.5 - position.y*2.2 + aPh*6.28) + 0.35*sin(uTime*spd*1.9 + position.x*11.0 + aPh*3.0)) * amp; transformed.y += sin(uTime*3.7 + position.x*5.0 + aPh*3.0)*0.05*wx - 0.06*wx*wx*(1.0-0.5*up); transformed.x -= 0.07*wx*wx*abs(sin(uTime*spd*0.5 + aPh*6.28)); transformed.y += 0.13*stand + abs(sin(uTime*3.0+aPh*6.28))*(0.05+jmp*0.34) + up*0.5;'
     };
     var patch = function (m, kind) { m.onBeforeCompile = function (sh) { for (var k in uni) sh.uniforms[k] = uni[k]; sh.vertexShader = CROWD_HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n ' + CROWD_CODE[kind || 'body']); }; return m; };
     ['N', 'S', 'W', 'E'].forEach(function (id) {
       var st = S[id], grp = new T.Group();
-      var P0 = st(0, 0), P1 = st(1, 0), P2 = st(1, 1), P3 = st(0, 1);
-      var geo = new T.BufferGeometry(), v = [].concat(P0, P1, P2, P0, P2, P3).map(function (n, i) { return n; });
-      var arr = []; [P0, P1, P2, P0, P2, P3].forEach(function (p) { arr.push(p[0], p[1], -p[2]); });
+      var geo = new T.BufferGeometry(), arr = [], NSP = 28;
+      for (var ks = 0; ks < NSP; ks++) { var va = ks / NSP, vb = (ks + 1) / NSP, q0 = st(0, va), q1 = st(1, va), q2 = st(1, vb), q3 = st(0, vb); [q0, q1, q2, q0, q2, q3].forEach(function (p) { arr.push(p[0], p[1], -p[2]); }); }
       geo.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); geo.computeVertexNormals();
       var slope = new T.Mesh(geo, mat('#2a3750', { roughness: 0.9, side: T.DoubleSide })); slope.receiveShadow = true; grp.add(slope);
       /* back wall + roof lip */
       var wall = function (a, b) { var g2 = new T.BufferGeometry(), A = st(a[0], a[1]), B = st(b[0], b[1]); var ps = [A[0], 0, -A[2], B[0], 0, -B[2], B[0], B[1], -B[2], A[0], 0, -A[2], B[0], B[1], -B[2], A[0], A[1], -A[2]]; g2.setAttribute('position', new T.Float32BufferAttribute(ps, 3)); g2.computeVertexNormals(); var m = new T.Mesh(g2, mat('#10161f', { side: T.DoubleSide })); grp.add(m); };
-      wall([0, 1], [1, 1]); wall([0, 0], [0, 1]); wall([1, 0], [1, 1]);
+      wall([0, 1], [1, 1]);
+      [0, 1].forEach(function (uu) { var ps2 = []; for (var kw = 0; kw < NSP; kw++) { var A = st(uu, kw / NSP), B = st(uu, (kw + 1) / NSP); ps2.push(A[0], 0, -A[2], B[0], 0, -B[2], B[0], B[1], -B[2], A[0], 0, -A[2], B[0], B[1], -B[2], A[0], A[1], -A[2]); } var g3 = new T.BufferGeometry(); g3.setAttribute('position', new T.Float32BufferAttribute(ps2, 3)); g3.computeVertexNormals(); grp.add(new T.Mesh(g3, mat('#10161f', { side: T.DoubleSide }))); });
       var fans = L.fans[id] || [], n = fans.length; if (R.mob) { n = Math.round(n * 0.55); fans = fans.slice(0, n); }
       var bm = patch(new T.MeshStandardMaterial({ roughness: 0.9 }), 'body'), hm = patch(new T.MeshStandardMaterial({ roughness: 0.8 }), 'head');
       var ib = new T.InstancedMesh(bodyGeo, bm, n), ih = new T.InstancedMesh(headGeo, hm, n), ph = new Float32Array(n), tmA = new Float32Array(n), mx = new T.Matrix4(), q = new T.Quaternion(), sc2 = new T.Vector3(1, 1, 1), pos = new T.Vector3();
@@ -266,7 +266,7 @@
       bodyGeo.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry = bodyGeo.clone(); ib.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
       ih.geometry = headGeo.clone(); ih.geometry.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); ib.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1)); ih.geometry.setAttribute('aTm', new T.InstancedBufferAttribute(tmA, 1));
       ib.frustumCulled = false; ih.frustumCulled = false; ib.instanceColor.needsUpdate = true; ih.instanceColor.needsUpdate = true;
-      if (L.tier === 2) { var rA = st(0, 1), rB = st(1, 1), mx2 = (rA[0] + rB[0]) / 2, mz2 = (rA[2] + rB[2]) / 2, dx2 = 52.5 - mx2, dz2 = 34 - mz2, dl = Math.hypot(dx2, dz2) || 1, ox = dx2 / dl * 7, oz = dz2 / dl * 7, ry = rA[1] + 1.2; var rg2 = new T.BufferGeometry(), rp = [rA[0], ry, -rA[2], rB[0], ry, -rB[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0], ry, -rA[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0] + ox, ry - 1.4, -(rA[2] + oz)]; rg2.setAttribute('position', new T.Float32BufferAttribute(rp, 3)); rg2.computeVertexNormals(); grp.add(new T.Mesh(rg2, mat('#1b2232', { side: T.DoubleSide, roughness: 0.5 }))); }
+      if (L.roof || L.tier === 2) { var rA = st(0, 1), rB = st(1, 1), mx2 = (rA[0] + rB[0]) / 2, mz2 = (rA[2] + rB[2]) / 2, dx2 = 52.5 - mx2, dz2 = 34 - mz2, dl = Math.hypot(dx2, dz2) || 1, ox = dx2 / dl * 7, oz = dz2 / dl * 7, ry = rA[1] + 1.2; var rg2 = new T.BufferGeometry(), rp = [rA[0], ry, -rA[2], rB[0], ry, -rB[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0], ry, -rA[2], rB[0] + ox, ry - 1.4, -(rB[2] + oz), rA[0] + ox, ry - 1.4, -(rA[2] + oz)]; rg2.setAttribute('position', new T.Float32BufferAttribute(rp, 3)); rg2.computeVertexNormals(); grp.add(new T.Mesh(rg2, mat('#1b2232', { side: T.DoubleSide, roughness: 0.5 }))); }
       grp.add(ib); grp.add(ih); scene.add(grp); R.stands[id] = grp;
       /* raised arms / clapping hands */
       try {
@@ -278,7 +278,8 @@
         ag.setAttribute('aPh', new T.InstancedBufferAttribute(aph, 1)); ag.setAttribute('aTm', new T.InstancedBufferAttribute(atm, 1));
         ia.frustumCulled = false; ia.instanceColor.needsUpdate = true; grp.add(ia);
         /* flags */
-        var fg = new T.BufferGeometry(), fpos = [0, -0.5, 0, 0.04, -0.5, 0, 0.04, 1.0, 0, 0, -0.5, 0, 0.04, 1.0, 0, 0, 1.0, 0, 0.04, 0.35, 0, 0.95, 0.35, 0, 0.95, 0.85, 0, 0.04, 0.35, 0, 0.95, 0.85, 0, 0.04, 0.85, 0];
+        var fg = new T.BufferGeometry(), fpos = [0, -0.5, 0, 0.04, -0.5, 0, 0.04, 1.2, 0, 0, -0.5, 0, 0.04, 1.2, 0, 0, 1.2, 0];
+        (function () { var NX = 10, NY = 3, x0 = 0.04, x1 = 1.3, y0 = 0.4, y1 = 1.1; for (var gx = 0; gx < NX; gx++) for (var gy = 0; gy < NY; gy++) { var xa = x0 + (x1 - x0) * gx / NX, xb = x0 + (x1 - x0) * (gx + 1) / NX, ya = y0 + (y1 - y0) * gy / NY, yb = y0 + (y1 - y0) * (gy + 1) / NY; fpos.push(xa, ya, 0, xb, ya, 0, xb, yb, 0, xa, ya, 0, xb, yb, 0, xa, yb, 0); } })();
         fg.setAttribute('position', new T.Float32BufferAttribute(fpos, 3)); fg.computeVertexNormals();
         var nF = Math.floor(n / 15), ifl = new T.InstancedMesh(fg, patch(new T.MeshStandardMaterial({ roughness: 0.9, side: T.DoubleSide }), 'flag'), nF), fph = new Float32Array(nF), ftm = new Float32Array(nF);
         for (var fi = 0; fi < nF; fi++) { var ff = fans[fi * 15 + 3]; if (!ff) continue; var mf = st(ff.u, ff.v); pos.set(mf[0], mf[1] + 1.35, -mf[2]); mx.compose(pos, q, sc2); ifl.setMatrixAt(fi, mx); ifl.setColorAt(fi, col(ff.tm === 1 ? (L.kit && L.kit.a ? L.kit.a.shirt : '#c0392b') : (ff.scarf || ff.col))); fph[fi] = ff.ph / 6.28; ftm[fi] = ff.tm == null ? 0.5 : ff.tm; }
@@ -447,7 +448,7 @@
     if (st.sp > 0.28 && dist > 0.0004) tgt = Math.atan2(dx, -dz); else if (ball) tgt = Math.atan2(ball.x - o.x, -(ball.z - o.z));
     if (o.key[0] === 'l' && st.sp <= 0.4) tgt = (o.z < 34) ? Math.PI : 0;
     if (o.pose === 'sit') tgt = (o.z > 34) ? 0 : Math.PI;
-    try { var sp0 = ls && ls.sp && now < ls.sp.until ? ls.sp : null; if (sp0 && sp0.takerKey === o.key) { var gxT = sp0.side === 'h' ? 105 : 0; if (sp0.type === 'freekick' || sp0.type === 'penalty') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'corner') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'throwin') tgt = Math.atan2(0, -(o.z < 34 ? 1 : -1)) + 0; } } catch (e0) { }
+    try { var sp0 = ls && ls.sp && now < ls.sp.until ? ls.sp : null; if (sp0 && sp0.takerKey === o.key) { var gxT = (sp0.side === 'h') !== (ls.half === 2) ? 105 : 0; if (sp0.type === 'freekick' || sp0.type === 'penalty') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'corner') tgt = Math.atan2(gxT - o.x, -(34 - o.z)); else if (sp0.type === 'throwin') tgt = Math.atan2(0, -(o.z < 34 ? 1 : -1)) + 0; } } catch (e0) { }
     var turn = 0;
     if (tgt != null) { var d = tgt - st.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); var stp = d * Math.min(1, dt * (st.sp > 0.4 ? (Math.abs(d) > 0.9 ? 18 : 10) : 3.2)); st.hd += stp; turn = dt > 0 ? stp / dt : 0; }
     st.tr = (st.tr || 0) + (turn - (st.tr || 0)) * Math.min(1, dt * 6);
@@ -466,7 +467,7 @@
       if (pz === 'kneel') { hipA = i > 0 ? 1.5 : -0.1; knee = i > 0 ? 1.5 : 2.5; }
       if (pz === 'slide') { hipA = i > 0 ? 0.32 : -0.3; knee = i > 0 ? 0.06 : 1.95; }
       if (pz === 'tack') { hipA = i > 0 ? 1.05 : -0.2; knee = i > 0 ? 0.12 : 0.8; ank = i > 0 ? 0.5 : 0; }
-      if (pz === 'down') { hipA = 0.5 * i + 0.3; knee = 0.9 + 0.3 * i; }
+      if (pz === 'down') { var dfl = pr < 0.12 ? pr / 0.12 : 1, dgu = pr > 0.78 ? (pr - 0.78) / 0.22 : 0; hipA = (0.5 * i + 0.3) * (1 - dgu) + (i > 0 ? 0.6 : 0.2) * dfl * 0; knee = (0.9 + 0.3 * i) * (1 - dgu * 0.7) + (pr > 0.3 && pr < 0.75 ? 0.35 * i * Math.sin(now / 260 + pr * 9) : 0); }
       if (pz === 'dive') { hipA = 0.55 * i; knee = 0.35 + 0.3 * i; }
       if (pz === 'dance') { var dph = now / 170 + (i > 0 ? Math.PI : 0); hipA = 0.45 * Math.sin(dph); knee = 0.5 + 0.5 * Math.abs(Math.sin(dph)); }
       if (pz === 'flip') { hipA = 1.35; knee = 1.9; }
@@ -485,7 +486,7 @@
       if (pz === 'scatch') { sw = 1.95; el = 0.25; sd = i * 0.1; }
       if (pz === 'stip') { if (i > 0) { sw = 3.1; el = 0.05; sd = 0.1; } else { sw = 1.1; el = 0.5; sd = -0.2; } }
       if (pz === 'spunch') { sw = 1.65; el = 1.9; sd = i * 0.12; }
-      if (pz === 'down') { sw = 0.6 * i; el = 0.5; sd = i * 0.5; }
+      if (pz === 'down') { var df2 = pr < 0.12 ? pr / 0.12 : 1, dg2 = pr > 0.78 ? (pr - 0.78) / 0.22 : 0; sw = (-2.3 * (1 - df2) + 0.6 * df2 * i) * (1 - dg2); el = 0.5 + (pr > 0.25 && pr < 0.75 ? 0.6 : 0); sd = i * 0.5 + (1 - df2) * i * 0.9; if (pr > 0.2 && pr < 0.75) { sw = 1.2; sd = i * 0.3; } }
       if (pz === 'slide') { sw = -0.2; el = 0.25; sd = i * 1.0; }
       if (pz === 'tack') { sw = 0.7; el = 0.5; sd = i * 0.7; }
       if (pz === 'hug') { sw = 1.55 + 0.05 * Math.sin(now / 130 + k), el = 1.0; sd = i * -0.5; }
@@ -511,7 +512,7 @@
     if (pz === 'slide') { pitchBody = -1.2; lean = 0; hipLift = -0.62; }
     if (pz === 'tack') { lean = 0.32; hipLift = -0.06; }
     if (pz === 'kick' || pz === 'pass') lean = pr < 0.35 ? -0.1 : 0.18;
-    if (pz === 'down') { rollZ = Math.PI / 2 * 0.98; hipLift = -0.7; lean = 0; }
+    if (pz === 'down') { var dr = pr < 0.12 ? pr / 0.12 : pr > 0.78 ? 1 - (pr - 0.78) / 0.22 : 1, de = dr * dr * (3 - 2 * dr); rollZ = Math.PI / 2 * 0.98 * de; hipLift = -0.7 * de; lean = 0.25 * (1 - de); if (pr > 0.25 && pr < 0.75) { rollZ += Math.sin(now / 520 + F.vr * 6) * 0.08; } }
     var dz2 = 1; if (ls && ls.bs && ls.bs.to) dz2 = ls.bs.to.z > o.z ? 1 : -1;
     if (pz === 'dive') { if (!st.dd) st.dd = dz2; dz2 = st.dd; } else if (pz !== 'scatch' && pz !== 'stip' && pz !== 'spunch') st.dd = 0;
     if (pz === 'dive') { var tt = Math.min(1, st.t), ea = tt * tt * (3 - 2 * tt); rollZ = -dz2 * (gkHi ? 1.2 : 1.5) * ea; jump = (gkHi ? 0.95 : 0.55) * Math.sin(Math.min(1, st.t * 0.9) * Math.PI * 0.62); hipLift = gkHi ? -0.05 : -0.3 * ea; pitchBody = 0.18 * ea; yaw = st.hd; st.rzk = rollZ; st.hlk = hipLift; }
@@ -608,7 +609,7 @@
     if (md > 1e-5) { var ax = new T.Vector3(mdz, 0, mdx).normalize(); R.ball.rotateOnWorldAxis(ax, md / 0.15); }
     R.bsh.position.set(bp.x, 0.012, -bp.z); R.bsh.scale.setScalar(1 + Math.max(0, bp.y - 0.15) * 0.25); R.bsh.material.opacity = Math.max(0.12, 0.42 - bp.y * 0.06);
     /* goal nets ripple */
-    R.goals.forEach(function (g) { var hit = ls.goalAt && ((g.gx > 50) === (ls.goalSide === 'h')) ? (now - ls.goalAt) / 1000 : 99; var o2 = g.gx === 0 ? -1 : 1; g.net.position.x = hit < 1.6 ? o2 * Math.sin(hit * 14) * 0.35 * Math.exp(-hit * 2.6) : 0; });
+    R.goals.forEach(function (g) { var hit = ls.goalAt && ((g.gx > 50) === ((ls.goalSide === 'h') !== (ls.half === 2))) ? (now - ls.goalAt) / 1000 : 99; var o2 = g.gx === 0 ? -1 : 1; g.net.position.x = hit < 1.6 ? o2 * Math.sin(hit * 14) * 0.35 * Math.exp(-hit * 2.6) : 0; });
     /* flares behind the scoring end */
     var fl = R.flares; if (ex && ls.goalAt) { fl.visible = true; var t0 = (now - ls.goalAt) / 1000, gxx = ls.goalSide === 'h' ? -13 : 118, pos = fl.geometry.attributes.position; R.flareSeed.forEach(function (s, i) { var tt = (t0 * 0.6 + s.a) % 1; pos.setXYZ(i, gxx + (s.b - 0.5) * 14 + (gxx > 50 ? 1 : -1) * tt * 4, 2 + tt * 12 + s.c * 3, -(34 + (s.c - 0.5) * 70)); }); pos.needsUpdate = true; } else fl.visible = false;
     /* people */
